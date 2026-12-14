@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GameHub TV</title>
+<link rel="stylesheet" href="hub.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">🎮 <b>GameHub</b></div>
+    <div id="gameTitle"></div>
+    <div id="timer" class="hidden"></div>
+    <div id="conninfo"></div>
+  </header>
+  <main id="stage"></main>
+  <aside id="sidebar">
+    <h3>Pemain</h3>
+    <ul id="plist"></ul>
+  </aside>
+</div>
+<div id="toast"></div>
+
+<script src="hub.js"></script>
+<script src="games/data.js"></script>
+<script src="games/quiz.js"></script>
+<script src="games/buzz.js"></script>
+<script src="games/draw.js"></script>
+<script src="games/impostor.js"></script>
+<script>Hub.boot();</script>
+</body>
+</html>

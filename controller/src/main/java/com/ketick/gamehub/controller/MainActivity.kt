@@ -1,0 +1,317 @@
+package com.ketick.gamehub.controller
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.SharedPreferences
+import android.graphics.Color
+import android.net.nsd.NsdManager
+import android.net.nsd.NsdServiceInfo
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.util.Log
+import android.view.WindowManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.Inet4Address
+import java.net.Inet6Address
+import java.net.InetAddress
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+
+const val SERVICE_TYPE = "_ketickhub._tcp."
+
+class MainActivity : Activity() {
+
+    private lateinit var web: WebView
+    private lateinit var prefs: SharedPreferences
+    private lateinit var nsd: NsdManager
+    private val main = Handler(Looper.getMainLooper())
+
+    private val http = OkHttpClient.Builder()
+        .pingInterval(5, TimeUnit.SECONDS)
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(0, TimeUnit.MILLISECONDS)
+        .build()
+
+    @Volatile private var ws: WebSocket? = null
+    @Volatile private var connGen = 0
+
+    private var discovery: NsdManager.DiscoveryListener? = null
+    private val found = LinkedHashMap<String, JSONObject>()
+    private val pending = ArrayDeque<NsdServiceInfo>()
+    private var resolving = false
+    private var multicastLock: WifiManager.MulticastLock? = null
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        prefs = getSharedPreferences("gamehub", Context.MODE_PRIVATE)
+        nsd = getSystemService(Context.NSD_SERVICE) as NsdManager
+
+        web = WebView(this)
+        web.setBackgroundColor(Color.parseColor("#0b0b1a"))
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        web.settings.textZoom = 100
+        web.addJavascriptInterface(Bridge(), "CtrlNative")
+        setContentView(web)
+        web.loadUrl("file:///android_asset/ctrl/index.html")
+    }
+
+    /** Panggil fungsi JS dengan argumen string (selamat di-escape). */
+    private fun js(fn: String, vararg args: String) {
+        val a = args.joinToString(",") { JSONObject.quote(it) }
+        main.post { web.evaluateJavascript("window.$fn&&window.$fn($a)", null) }
+    }
+
+    // ---------- Cari TV (NSD / mDNS) ----------
+
+    private fun startDiscovery() {
+        stopDiscovery()
+        found.clear()
+        pushFound()
+        val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+        if (multicastLock == null) {
+            multicastLock = wifi?.createMulticastLock("gamehub-ctrl")?.apply {
+                setReferenceCounted(false)
+            }
+        }
+        multicastLock?.acquire()
+
+        val l = object : NsdManager.DiscoveryListener {
+            override fun onDiscoveryStarted(serviceType: String) {}
+            override fun onDiscoveryStopped(serviceType: String) {}
+
+            override fun onServiceFound(s: NsdServiceInfo) {
+                main.post {
+                    pending.add(s)
+                    resolveNext()
+                }
+            }
+
+            override fun onServiceLost(s: NsdServiceInfo) {
+                main.post {
+                    found.remove(s.serviceName)
+                    pushFound()
+                }
+            }
+
+            override fun onStartDiscoveryFailed(serviceType: String, code: Int) {
+                main.post {
+                    discovery = null
+                    js("onDiscoveryError", code.toString())
+                }
+            }
+
+            override fun onStopDiscoveryFailed(serviceType: String, code: Int) {}
+        }
+        discovery = l
+        try {
+            nsd.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, l)
+        } catch (e: Exception) {
+            discovery = null
+            js("onDiscoveryError", e.message ?: "?")
+        }
+    }
+
+    private fun stopDiscovery() {
+        discovery?.let {
+            try {
+                nsd.stopServiceDiscovery(it)
+            } catch (_: Exception) {
+            }
+        }
+        discovery = null
+        pending.clear()
+        multicastLock?.let { if (it.isHeld) it.release() }
+    }
+
+    /** Android lama hanya benarkan satu resolve pada satu masa, jadi kita beratur. */
+    @Suppress("DEPRECATION")
+    private fun resolveNext() {
+        if (resolving) return
+        val s = pending.removeFirstOrNull() ?: return
+        resolving = true
+        try {
+            nsd.resolveService(s, object : NsdManager.ResolveListener {
+                override fun onResolveFailed(si: NsdServiceInfo, code: Int) {
+                    main.post {
+                        resolving = false
+                        resolveNext()
+                    }
+                }
+
+                override fun onServiceResolved(si: NsdServiceInfo) {
+                    main.post {
+                        resolving = false
+                        val h = hostString(si)
+                        if (h != null) {
+                            found[si.serviceName] = JSONObject()
+                                .put("name", si.serviceName)
+                                .put("host", h)
+                                .put("port", si.port)
+                            pushFound()
+                        }
+                        resolveNext()
+                    }
+                }
+            })
+        } catch (e: Exception) {
+            resolving = false
+            Log.e("GameHub", "resolve", e)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun hostString(si: NsdServiceInfo): String? {
+        val addrs: List<InetAddress> =
+            if (Build.VERSION.SDK_INT >= 34) si.hostAddresses else listOfNotNull(si.host)
+        val a = addrs.firstOrNull { it is Inet4Address } ?: addrs.firstOrNull() ?: return null
+        val s = a.hostAddress ?: return null
+        return if (a is Inet6Address) "[" + s.substringBefore('%') + "]" else s
+    }
+
+    private fun pushFound() {
+        val arr = JSONArray()
+        found.values.forEach { arr.put(it) }
+        js("onTvsFound", arr.toString())
+    }
+
+    // ---------- Sambungan WebSocket ke TV ----------
+
+    private fun connect(host: String, port: Int) {
+        val gen = ++connGen
+        ws?.close(1000, null)
+        ws = null
+        js("onConnState", "connecting")
+        val req = try {
+            Request.Builder().url("ws://$host:$port/").build()
+        } catch (e: Exception) {
+            js("onConnState", "error", e.message ?: "URL tidak sah")
+            return
+        }
+        ws = http.newWebSocket(req, object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                if (gen == connGen) js("onConnState", "open")
+            }
+
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                if (gen == connGen) js("onTvMessage", text)
+            }
+
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                webSocket.close(1000, null)
+            }
+
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                if (gen == connGen) {
+                    ws = null
+                    js("onConnState", "closed", reason)
+                }
+            }
+
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                if (gen == connGen) {
+                    ws = null
+                    js("onConnState", "error", t.message ?: "")
+                }
+            }
+        })
+    }
+
+    private fun disconnect() {
+        connGen++
+        ws?.close(1000, "bye")
+        ws = null
+        js("onConnState", "closed", "user")
+    }
+
+    // ---------- Jambatan JS ----------
+
+    inner class Bridge {
+        @JavascriptInterface
+        fun startDiscovery() {
+            main.post { this@MainActivity.startDiscovery() }
+        }
+
+        @JavascriptInterface
+        fun stopDiscovery() {
+            main.post { this@MainActivity.stopDiscovery() }
+        }
+
+        @JavascriptInterface
+        fun connect(host: String, port: Int) {
+            main.post { this@MainActivity.connect(host, port) }
+        }
+
+        @JavascriptInterface
+        fun disconnect() {
+            main.post { this@MainActivity.disconnect() }
+        }
+
+        @JavascriptInterface
+        fun send(json: String) {
+            ws?.send(json)
+        }
+
+        @JavascriptInterface
+        fun vibrate(ms: Int) {
+            val v = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
+            val d = ms.coerceIn(1, 1000).toLong()
+            if (Build.VERSION.SDK_INT >= 26) {
+                v.vibrate(VibrationEffect.createOneShot(d, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                @Suppress("DEPRECATION")
+                v.vibrate(d)
+            }
+        }
+
+        @JavascriptInterface
+        fun deviceId(): String {
+            var id = prefs.getString("deviceId", null)
+            if (id == null) {
+                id = UUID.randomUUID().toString()
+                prefs.edit().putString("deviceId", id).apply()
+            }
+            return id
+        }
+
+        @JavascriptInterface
+        fun getPref(key: String): String = prefs.getString("p_$key", "") ?: ""
+
+        @JavascriptInterface
+        fun setPref(key: String, value: String) {
+            prefs.edit().putString("p_$key", value).apply()
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        web.evaluateJavascript("(window.ctrlBack&&window.ctrlBack())?'1':'0'") { r ->
+            if (r != "\"1\"") finish()
+        }
+    }
+
+    override fun onDestroy() {
+        stopDiscovery()
+        connGen++
+        ws?.close(1000, "bye")
+        ws = null
+        web.destroy()
+        super.onDestroy()
+    }
+}

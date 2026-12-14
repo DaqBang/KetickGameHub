@@ -1,0 +1,101 @@
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: #0b0b1a; color: #f1f3f5; font-family: system-ui, Roboto, sans-serif;
+  overscroll-behavior: none; }
+body { background: radial-gradient(ellipse at top, #2b1d5c 0%, #0b0b1a 70%); user-select: none; -webkit-user-select: none; }
+#app { min-height: 100%; display: flex; flex-direction: column; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+input { font: inherit; user-select: text; -webkit-user-select: text; }
+.muted { opacity: .65; }
+.hidden { display: none !important; }
+
+.btn { background: #6741d9; padding: 14px 18px; border-radius: 14px; font-weight: 700; font-size: 17px; }
+.btn:active { transform: scale(.97); }
+.btn.ghost { background: #ffffff14; }
+.btn.small { padding: 8px 12px; font-size: 14px; border-radius: 10px; }
+.btn[disabled] { opacity: .45; }
+
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 120px); background: #000e;
+  padding: 12px 20px; border-radius: 24px; font-size: 16px; transition: transform .25s; z-index: 9;
+  max-width: 90vw; text-align: center; }
+#toast.show { transform: translate(-50%, 0); }
+
+/* ---------- Setup ---------- */
+.setup { padding: 22px 18px 40px; display: flex; flex-direction: column; gap: 14px; }
+.setup h1 { font-size: 30px; }
+.setup h2 { font-size: 17px; margin-top: 8px; opacity: .8; }
+.setup label { font-size: 14px; opacity: .7; }
+.field { background: #ffffff12; border: 2px solid #ffffff20; border-radius: 12px; padding: 12px 14px;
+  color: #fff; font-size: 18px; width: 100%; outline: none; }
+.field:focus { border-color: #b197fc; }
+.emojis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.emojis button { font-size: 28px; padding: 6px 0; border-radius: 12px; background: #ffffff0d; border: 2px solid transparent; }
+.emojis button.on { border-color: #fcc419; background: #fcc41926; }
+.tvs { display: flex; flex-direction: column; gap: 10px; }
+.tv { display: flex; align-items: center; gap: 12px; background: #ffffff12; padding: 16px; border-radius: 14px; text-align: left; }
+.tv .ic { font-size: 30px; }
+.tv .nm { font-weight: 800; font-size: 18px; }
+.tv .ad { font-size: 13px; opacity: .6; }
+.manual { display: flex; gap: 8px; }
+.manual .field { flex: 1; font-size: 16px; }
+.err { color: #ff8787; font-size: 14px; min-height: 1em; }
+.searching { padding: 16px; border-radius: 14px; background: #ffffff08; text-align: center; }
+
+/* ---------- Dalam game ---------- */
+.top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 3px solid var(--c, #6741d9);
+  background: #00000040; }
+.top .me { font-size: 18px; font-weight: 800; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top .hb { font-size: 12px; background: #fcc419; color: #000; padding: 3px 8px; border-radius: 8px; font-weight: 800; }
+#ui { flex: 1; display: flex; flex-direction: column; padding: 16px; gap: 14px; min-height: 0; }
+
+.title { font-size: 15px; opacity: .7; text-transform: uppercase; letter-spacing: .06em; }
+.prompt { font-size: 22px; font-weight: 800; line-height: 1.25; }
+.center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; }
+.icon-xl { font-size: 72px; }
+.big { font-size: 40px; font-weight: 900; line-height: 1.1; word-break: break-word; }
+
+.choices { display: grid; grid-template-columns: 1fr; gap: 10px; flex: 1; align-content: stretch; }
+.choices.grid2 { grid-template-columns: 1fr 1fr; }
+.choice { background: var(--c, #495057); border-radius: 16px; padding: 16px; font-size: 19px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 70px; text-align: center; }
+.choice .sh { font-size: 26px; opacity: .85; }
+.choice:active { transform: scale(.97); }
+.choices.locked .choice { opacity: .3; }
+.choices.locked .choice.sel { opacity: 1; box-shadow: 0 0 0 4px #fff; }
+
+.menu { display: flex; flex-direction: column; gap: 10px; }
+.game-btn { display: flex; gap: 14px; align-items: center; text-align: left; background: #ffffff12; padding: 14px;
+  border-radius: 16px; }
+.game-btn .ic { font-size: 40px; }
+.game-btn .nm { font-weight: 800; font-size: 19px; }
+.game-btn .ds { font-size: 13px; opacity: .7; margin-top: 2px; }
+.game-btn.no { opacity: .4; }
+
+.buzzer { flex: 1; border-radius: 50%; aspect-ratio: 1; width: min(86vw, 60vh); align-self: center; margin: auto;
+  background: var(--c); box-shadow: 0 12px 0 #0006, 0 0 60px var(--c); font-size: 34px; font-weight: 900;
+  touch-action: none; transition: transform .05s; }
+.buzzer.down { transform: translateY(8px) scale(.97); box-shadow: 0 4px 0 #0006, 0 0 30px var(--c); }
+
+.card { background: var(--c, #5f3dc4); border-radius: 20px; padding: 26px 18px; text-align: center;
+  display: flex; flex-direction: column; gap: 12px; }
+.hold { background: #ffffff14; border: 3px dashed #ffffff55; border-radius: 20px; padding: 40px 18px; text-align: center;
+  font-size: 20px; font-weight: 800; touch-action: none; }
+.hold.on { background: var(--c, #5f3dc4); border-style: solid; }
+
+.dword { font-size: 16px; }
+.dword b { font-size: 24px; color: #fcc419; }
+#pad { width: 100%; aspect-ratio: 4 / 3; background: #fff; border-radius: 14px; touch-action: none; }
+.tools { display: flex; flex-direction: column; gap: 10px; }
+.pal { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.sw { aspect-ratio: 1; border-radius: 50%; border: 3px solid #ffffff30; }
+.sw.on { border-color: #fcc419; transform: scale(1.12); }
+.sizes { display: flex; gap: 8px; }
+.sz { flex: 1; background: #ffffff12; border-radius: 12px; padding: 10px; display: flex; align-items: center;
+  justify-content: center; border: 2px solid transparent; }
+.sz.on { border-color: #fcc419; }
+.sz i { background: #fff; border-radius: 50%; display: block; }
+
+.guess { display: flex; gap: 8px; }
+.guess .field { flex: 1; }
+.history { font-size: 15px; opacity: .7; display: flex; flex-direction: column; gap: 4px; }
+
+.rankbig { font-size: 80px; font-weight: 900; }
