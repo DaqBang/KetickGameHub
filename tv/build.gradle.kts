@@ -22,8 +22,8 @@ android {
         applicationId = "com.ketick.gamehub.tv"
         minSdk = 23
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.2.1"
+        versionCode = 4
+        versionName = "0.2.2"
     }
 
     signingConfigs {

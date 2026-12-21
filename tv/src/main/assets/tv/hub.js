@@ -11,10 +11,8 @@
  * Game baru: panggil Hub.register({ id, name, icon, desc, min, max, start, onInput, onLeave, stop }).
  */
 
-const PLAYER_COLORS = ['#ff4d6d', '#4dabf7', '#51cf66', '#fcc419', '#b197fc', '#ff922b', '#22b8cf', '#f783ac'];
 const ANS_COLORS = ['#e03131', '#1971c2', '#f08c00', '#2f9e44'];
 const ANS_SHAPES = ['▲', '◆', '●', '■'];
-const MAX_PLAYERS = 8;
 
 function $(s, r) { return (r || document).querySelector(s); }
 function esc(s) {
@@ -27,48 +25,30 @@ function shuffle(a) {
 }
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
-/* Mod dev: bila dibuka dalam browser biasa (tiada HubNative), guna BroadcastChannel
-   supaya tab controller (ctrl/index.html) boleh sambung untuk uji tanpa APK. */
-(function devMock() {
-  if (window.HubNative) return;
-  const ch = new BroadcastChannel('gamehub-dev');
-  window.HubNative = {
-    send: (cid, json) => ch.postMessage({ to: cid, data: json }),
-    kick: cid => ch.postMessage({ to: cid, kick: true }),
-    info: () => JSON.stringify({ ip: location.hostname || 'dev', port: 0, name: 'Dev TV (browser)', pairingCode: '123456' }),
-    randomToken: () => Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join(''),
-  };
-  ch.onmessage = e => {
-    const m = e.data;
-    if (!m || m.from !== 'ctrl') return;
-    const ev = m.kind === 'msg' ? { t: 'msg', cid: m.cid, data: m.data } : { t: m.kind, cid: m.cid };
-    setTimeout(() => window.onHubEvent && window.onHubEvent(JSON.stringify(ev)));
-  };
-  window.addEventListener('beforeunload', () => ch.postMessage({ tvGone: true }));
-})();
-
+const network = HubNetwork.create(window.HubNative);
 const Hub = {
-  players: [],          // { id, deviceId, cid, name, emoji, color, score, online, lastUi }
-  byCid: new Map(),
-  games: [],
+  network,
+  session: new SessionManager({ randomToken: () => network.randomToken(), kick: cid => network.kick(cid) }),
+  registry: new GameRegistry(),
+  // Compatibility facade: existing Classic games still use h.players, h.online(), h.ui(), etc.
+  get players() { return this.session.players; },
+  get byCid() { return this.session.byCid; },
+  get games() { return this.registry.list(); },
   game: null,
   phase: 'lobby',       // lobby | game | over
   info: { name: 'TV', ip: '?', port: 0 },
   stage: null,
-  _seq: 0,
   _uiSeq: 0,
   _after: new Set(),
   _timer: null,
   _toastT: 0,
 
-  register(g) { this.games.push(g); },
+  register(g) { this.registry.register(g); },
 
   boot() {
     this.stage = $('#stage');
-    try { Object.assign(this.info, JSON.parse(HubNative.info())); } catch (e) { /* abaikan */ }
-    window.onHubEvent = s => {
-      try { this.onEvent(typeof s === 'string' ? JSON.parse(s) : s); } catch (e) { console.error(e); }
-    };
+    try { Object.assign(this.info, this.network.info()); } catch (e) { /* abaikan */ }
+    this.network.bind(window, ev => this.onEvent(ev));
     window.hubBack = () => this.back();
     document.addEventListener('keydown', e => this.onKey(e));
     this.renderInfo();
@@ -77,72 +57,24 @@ const Hub = {
   },
 
   // ---------- Event dari native ----------
-  onEvent(ev) {
-    if (ev.t === 'info') {
-      Object.assign(this.info, ev);
-      this.renderInfo();
-      if (this.phase === 'lobby') this.showLobby();
-      return;
-    }
-    if (ev.t === 'close') return this.onClose(ev.cid);
-    if (ev.t === 'msg') {
-      let m;
-      try { m = JSON.parse(ev.data); } catch (e) { return; }
-      if (m && typeof m === 'object') this.onMsg(ev.cid, m);
-    }
-  },
-
-  onMsg(cid, m) {
-    if (m.t === 'hello') return this.hello(cid, m);
-    if (!HubSecurity.command(m, this.game && this.game.id)) return;
-    const p = this.byCid.get(cid);
-    if (!p) return;
-    if (m.t === 'pick') {
-      if (p === this.host() && this.phase === 'lobby') this.startGame(m.game);
-      return;
-    }
-    if (m.t === 'lobby') {
-      if (p === this.host() && this.phase !== 'lobby') this.backToLobby();
-      return;
-    }
-    if (m.t === 'input' && this.phase === 'game' && this.game && this.game.onInput) {
-      try { this.game.onInput(p, m); } catch (e) { console.error(e); }
-    }
+  onEvent(ev) { return HubProtocol.handleEvent(this, ev); },
+  onMsg(cid, m) { return HubProtocol.route(this, cid, m); },
+  updateInfo(ev) {
+    Object.assign(this.info, ev);
+    this.renderInfo();
+    if (this.phase === 'lobby') this.showLobby();
   },
 
   hello(cid, m) {
-    const auth = HubSecurity.authorize(this, cid, m, this.info.pairingCode);
-    if (auth !== 'new' && auth !== 'resume') {
-      if (auth === 'already') return;
-      this.sendRaw(cid, { t: auth === 'full' ? 'full' : 'pairError' });
-      try { HubNative.kick(cid); } catch (e) { /* ignore */ }
+    const result = this.session.join(cid, m, this.phase, this.info.pairingCode);
+    if (!result.player) {
+      if (result.status === 'already') return;
+      if (result.status !== 'tokenError') this.sendRaw(cid, { t: result.status === 'full' ? 'full' : 'pairError' });
+      this.network.kick(cid);
       return;
     }
-    const name = String(m.name || '').trim().slice(0, 14) || 'Pemain';
-    const emoji = HubSecurity.emoji(m.emoji);
-    const deviceId = String(m.deviceId || ('cid-' + cid));
-    let p = this.players.find(x => x.deviceId === deviceId);
-    if (p) {
-      // Phone yang sama sambung semula: kekalkan markah & giliran.
-      if (p.cid != null && p.cid !== cid) {
-        this.byCid.delete(p.cid);
-        try { HubNative.kick && HubNative.kick(p.cid); } catch (e) { /* abaikan */ }
-      }
-      Object.assign(p, { cid, name, emoji, online: true });
-    } else {
-      if (this.online().length >= MAX_PLAYERS) { this.sendRaw(cid, { t: 'full' }); return; }
-      const sessionToken = HubNative.randomToken();
-      if (!HubSecurity.token(sessionToken)) { HubNative.kick(cid); return; }
-      const used = new Set(this.players.map(x => x.color));
-      p = {
-        id: ++this._seq, deviceId, cid, name, emoji, sessionToken,
-        color: PLAYER_COLORS.find(c => !used.has(c)) || pick(PLAYER_COLORS),
-        score: 0, online: true, lastUi: null,
-      };
-      this.players.push(p);
-    }
-    this.byCid.set(cid, p);
-    if (HubNative.confirmPairing) HubNative.confirmPairing(cid);
+    const p = result.player;
+    this.network.confirm(cid);
     this.sendRaw(cid, { t: 'paired', token: p.sessionToken });
     this.toast(`${p.emoji} ${p.name} masuk`);
     this.welcomeAll();
@@ -160,13 +92,9 @@ const Hub = {
   },
 
   onClose(cid) {
-    const p = this.byCid.get(cid);
+    const p = this.session.disconnect(cid, this.phase);
     if (!p) return;
-    this.byCid.delete(cid);
-    p.online = false;
-    p.cid = null;
     this.toast(`${p.emoji} ${p.name} terputus`);
-    if (this.phase === 'lobby') this.players = this.players.filter(x => x !== p);
     this.welcomeAll();
     if (this.phase === 'lobby') {
       this.lobbyUi();
@@ -180,10 +108,10 @@ const Hub = {
   },
 
   // ---------- Pemain ----------
-  online() { return this.players.filter(p => p.online); },
-  host() { return this.players.find(p => p.online) || null; },
+  online() { return this.session.online(); },
+  host() { return this.session.host(); },
 
-  sendRaw(cid, obj) { try { HubNative.send(cid, JSON.stringify(obj)); } catch (e) { console.error(e); } },
+  sendRaw(cid, obj) { this.network.send(cid, obj); },
   send(p, obj) {
     if (obj.t === 'ui') p.lastUi = obj;
     if (p.online && p.cid != null) this.sendRaw(p.cid, obj);
@@ -195,7 +123,7 @@ const Hub = {
   },
   toastTo(p, text) { this.send(p, { t: 'toast', text }); },
   vibrate(p, ms) { this.send(p, { t: 'vibrate', ms: ms || 60 }); },
-  addScore(p, n) { p.score = Math.max(0, p.score + n); this.renderPlayers(); },
+  addScore(p, n) { this.session.addScore(p, n); this.renderPlayers(); },
 
   welcomeAll() {
     const h = this.host();
@@ -224,7 +152,7 @@ const Hub = {
   // ---------- Kitaran game ----------
   startGame(id) {
     if (this.phase !== 'lobby') return;
-    const g = this.games.find(x => x.id === id);
+    const g = this.registry.get(id);
     if (!g) return;
     const n = this.online().length;
     if (n < g.min) {
@@ -234,8 +162,8 @@ const Hub = {
       if (h) this.toastTo(h, msg);
       return;
     }
-    this.players = this.players.filter(p => p.online);
-    this.players.forEach(p => { p.score = 0; p.lastUi = null; });
+    this.session.pruneOffline();
+    this.session.resetScores(true);
     this.game = g;
     this.phase = 'game';
     $('#gameTitle').textContent = `${g.icon} ${g.name}`;
@@ -276,8 +204,8 @@ const Hub = {
     this.clearAll();
     if (this.game) { try { this.game.stop && this.game.stop(); } catch (e) { console.error(e); } }
     this.game = null;
-    this.players = this.players.filter(p => p.online);
-    this.players.forEach(p => { p.score = 0; });
+    this.session.pruneOffline();
+    this.session.resetScores();
     this.showLobby();
     this.lobbyUi();
     this.renderPlayers();

@@ -21,6 +21,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Security and modular core regression
+        run: |
+          node tests/security.test.cjs
+          node tests/modular-core.test.cjs
+
       - name: Build TV + Controller
         run: gradle :tv:assembleDebug :controller:assembleDebug --no-daemon --stacktrace
 
