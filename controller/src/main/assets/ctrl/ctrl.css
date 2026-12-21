@@ -99,3 +99,24 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .history { font-size: 15px; opacity: .7; display: flex; flex-direction: column; gap: 4px; }
 
 .rankbig { font-size: 80px; font-weight: 900; }
+
+/* ---------- AR: Tembak Hantu ---------- */
+#ui.arbox { padding: 0; position: relative; overflow: hidden; }
+.ar { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, #2a1f4a 0%, #07060f 75%); touch-action: none; }
+.ar video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.ar.cam video { opacity: 1; }
+.ar.cam::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, #0000 45%, #0a0018aa 100%); }
+.ar canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+.ar-hud { position: absolute; left: 0; right: 0; top: 0; z-index: 2; display: flex; justify-content: space-between;
+  gap: 8px; padding: 8px 12px; font-weight: 800; font-size: 15px; background: linear-gradient(#000a, #0000);
+  pointer-events: none; text-shadow: 0 1px 3px #000; }
+.ar-note { position: absolute; left: 12px; right: 12px; top: 40px; z-index: 2; background: #000b; padding: 8px 12px;
+  border-radius: 10px; font-size: 13px; pointer-events: none; text-align: center; }
+.ar-msg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; width: 86%;
+  background: #120a26e6; border: 2px solid #b197fc66; border-radius: 18px; padding: 20px; text-align: center;
+  display: none; flex-direction: column; gap: 10px; font-size: 16px; pointer-events: none; }
+.ar-msg.show { display: flex; }
+.ar-msg .t { font-size: 28px; font-weight: 900; }
+.ar-msg .tip { font-size: 14px; opacity: .8; line-height: 1.6; text-align: left; margin-top: 6px; }
+.ar-msg .cd { font-size: 64px; font-weight: 900; color: #fcc419; }

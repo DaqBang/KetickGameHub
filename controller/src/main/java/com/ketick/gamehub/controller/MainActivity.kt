@@ -1,9 +1,11 @@
 package com.ketick.gamehub.controller
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
@@ -17,6 +19,8 @@ import android.os.Vibrator
 import android.util.Log
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -32,6 +36,7 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 const val SERVICE_TYPE = "_ketickhub._tcp."
+private const val REQ_CAMERA = 7
 
 class MainActivity : Activity() {
 
@@ -55,6 +60,9 @@ class MainActivity : Activity() {
     private var resolving = false
     private var multicastLock: WifiManager.MulticastLock? = null
 
+    /** Permintaan kamera dari WebView (game AR) yang menunggu jawapan kebenaran Android. */
+    private var pendingCam: PermissionRequest? = null
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,9 +75,50 @@ class MainActivity : Activity() {
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.textZoom = 100
+        web.settings.mediaPlaybackRequiresUserGesture = false
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                main.post { handleCamRequest(request) }
+            }
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                main.post { if (pendingCam === request) pendingCam = null }
+            }
+        }
         web.addJavascriptInterface(Bridge(), "CtrlNative")
         setContentView(web)
         web.loadUrl("file:///android_asset/ctrl/index.html")
+    }
+
+    // ---------- Kamera untuk game AR (getUserMedia dalam WebView) ----------
+
+    private fun handleCamRequest(req: PermissionRequest) {
+        val wanted = req.resources.filter { it == PermissionRequest.RESOURCE_VIDEO_CAPTURE }
+        if (wanted.isEmpty()) {
+            req.deny()
+            return
+        }
+        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            req.grant(wanted.toTypedArray())
+            return
+        }
+        pendingCam?.deny()
+        pendingCam = req
+        requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_CAMERA)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (requestCode != REQ_CAMERA) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+            return
+        }
+        val req = pendingCam ?: return
+        pendingCam = null
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            req.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+        } else {
+            req.deny()
+        }
     }
 
     /** Panggil fungsi JS dengan argumen string (selamat di-escape). */
