@@ -120,3 +120,7 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .ar-msg .t { font-size: 28px; font-weight: 900; }
 .ar-msg .tip { font-size: 14px; opacity: .8; line-height: 1.6; text-align: left; margin-top: 6px; }
 .ar-msg .cd { font-size: 64px; font-weight: 900; color: #fcc419; }
+
+/* ---------- Stereng: Lumba Stereng ---------- */
+.wh { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 55%, #23304a 0%, #090b14 80%); touch-action: none; }
+.wh canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
