@@ -14,11 +14,16 @@ import android.util.Log
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import androidx.webkit.WebViewAssetLoader
+import java.io.ByteArrayInputStream
 import android.webkit.WebViewClient
 import org.json.JSONObject
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.Collections
+import java.security.SecureRandom
 
 const val SERVICE_TYPE = "_ketickhub._tcp."
 const val DEFAULT_PORT = 8765
@@ -33,6 +38,8 @@ class MainActivity : Activity() {
     private var nsdListener: NsdManager.RegistrationListener? = null
     private var multicastLock: WifiManager.MulticastLock? = null
     private lateinit var tvName: String
+    private val random = SecureRandom()
+    private val pairingCode = random.nextInt(1_000_000).toString().padStart(6, '0')
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,14 +49,35 @@ class MainActivity : Activity() {
         tvName = (Settings.Global.getString(contentResolver, "device_name") ?: Build.MODEL)
             .ifBlank { "Android TV" }
 
+        val assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+        WebView.setWebContentsDebuggingEnabled(false)
         web = WebView(this)
+        web.settings.allowFileAccess = false
+        web.settings.allowContentAccess = false
+        web.settings.javaScriptCanOpenWindowsAutomatically = false
+        web.settings.setSupportMultipleWindows(false)
+        web.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
         web.setBackgroundColor(Color.parseColor("#0b0b1a"))
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.mediaPlaybackRequiresUserGesture = false
         web.settings.textZoom = 100
         web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = true
+            @Suppress("DEPRECATION")
+            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean = true
+            override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest): WebResourceResponse {
+                val uri = request.url
+                if (uri.scheme == "https" && uri.host == "appassets.androidplatform.net" && uri.port == -1 &&
+                    uri.path?.startsWith("/assets/tv/") == true) {
+                    assetLoader.shouldInterceptRequest(uri)?.let { return it }
+                }
+                return WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+            }
             override fun onPageFinished(view: WebView?, url: String?) {
+                if (url != "https://appassets.androidplatform.net/assets/tv/index.html") return
                 pageReady = true
                 queue.forEach { deliver(it) }
                 queue.clear()
@@ -57,7 +85,7 @@ class MainActivity : Activity() {
         }
         web.addJavascriptInterface(Bridge(), "HubNative")
         setContentView(web)
-        web.loadUrl("file:///android_asset/tv/index.html")
+        web.loadUrl("https://appassets.androidplatform.net/assets/tv/index.html")
         web.requestFocus()
 
         val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
@@ -79,7 +107,7 @@ class MainActivity : Activity() {
                     registerNsd(port)
                     emit(
                         JSONObject().put("t", "info").put("ip", localIp())
-                            .put("port", port).put("name", tvName)
+                            .put("port", port).put("name", tvName).put("pairingCode", pairingCode)
                     )
                 }
             }
@@ -137,7 +165,7 @@ class MainActivity : Activity() {
     private fun emit(o: JSONObject) {
         val s = o.toString()
         runOnUiThread {
-            if (pageReady) deliver(s) else queue.add(s)
+            if (pageReady) deliver(s) else if (queue.size < 256) queue.add(s)
         }
     }
 
@@ -154,15 +182,24 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun confirmPairing(cid: Int) {
+            server?.confirmPairing(cid)
+        }
+
+        @JavascriptInterface
         fun kick(cid: Int) {
             server?.kick(cid)
         }
+
+        @JavascriptInterface
+        fun randomToken(): String = ByteArray(32).also { random.nextBytes(it) }.joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
         @JavascriptInterface
         fun info(): String = JSONObject()
             .put("ip", localIp())
             .put("port", serverPort)
             .put("name", tvName)
+            .put("pairingCode", pairingCode)
             .toString()
     }
 

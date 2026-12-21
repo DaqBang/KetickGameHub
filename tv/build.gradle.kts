@@ -1,7 +1,18 @@
+import java.security.KeyStore
+import java.security.PrivateKey
+import java.security.MessageDigest
+import java.security.cert.X509Certificate
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+val releaseStore = System.getenv("KETICK_KEYSTORE")
+val releaseStorePassword = System.getenv("KETICK_STORE_PASSWORD")
+val releaseAlias = System.getenv("KETICK_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("KETICK_KEY_PASSWORD")
+val hasReleaseSigning = listOf(releaseStore, releaseStorePassword, releaseAlias, releaseKeyPassword).all { !it.isNullOrBlank() }
 
 android {
     namespace = "com.ketick.gamehub.tv"
@@ -11,27 +22,28 @@ android {
         applicationId = "com.ketick.gamehub.tv"
         minSdk = 23
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
     }
 
-    // Keystore tetap supaya APK baru boleh install atas APK lama (tak perlu uninstall).
     signingConfigs {
-        create("fixed") {
-            storeFile = rootProject.file("keystore/gamehub.keystore")
-            storePassword = "android"
-            keyAlias = "gamehub"
-            keyPassword = "android"
+        if (hasReleaseSigning) {
+            create("production") {
+                storeFile = rootProject.file(requireNotNull(releaseStore))
+                storePassword = releaseStorePassword
+                keyAlias = releaseAlias
+                keyPassword = releaseKeyPassword
+            }
         }
     }
-
     buildTypes {
         getByName("debug") {
-            signingConfig = signingConfigs.getByName("fixed")
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
         }
         getByName("release") {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("fixed")
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("production")
         }
     }
 
@@ -44,6 +56,42 @@ android {
     }
 }
 
+// Verify the private key before any release build or packaging task.
+val verifyProductionSigning = tasks.register("verifyProductionSigning") {
+    doLast {
+        check(hasReleaseSigning) { "Production signing environment is required" }
+        val file = rootProject.file(requireNotNull(releaseStore)).canonicalFile
+        check(file.isFile && !file.toPath().startsWith(rootProject.rootDir.canonicalFile.toPath())) {
+            "Production keystore must be an existing file outside the repository"
+        }
+        val storePass = requireNotNull(releaseStorePassword).toCharArray()
+        val keyPass = requireNotNull(releaseKeyPassword).toCharArray()
+        try {
+            val store = KeyStore.getInstance(file, storePass)
+            val alias = requireNotNull(releaseAlias)
+            check(store.isKeyEntry(alias) && store.getKey(alias, keyPass) is PrivateKey) {
+                "Production signing alias must contain a private key"
+            }
+            val cert = store.getCertificate(alias) as? X509Certificate
+                ?: error("Production signing certificate must be X.509")
+            cert.checkValidity()
+            val fingerprint = MessageDigest.getInstance("SHA-256").digest(cert.encoded)
+                .joinToString(":") { "%02X".format(it.toInt() and 0xff) }
+            logger.lifecycle("Production certificate SHA-256: $fingerprint")
+        } finally {
+            storePass.fill('\u0000')
+            keyPass.fill('\u0000')
+        }
+    }
+}
+tasks.configureEach {
+    if (name in setOf("preReleaseBuild", "validateSigningRelease", "assembleRelease", "bundleRelease",
+            "packageRelease", "packageReleaseBundle", "signReleaseBundle")) {
+        dependsOn(verifyProductionSigning)
+    }
+}
+
 dependencies {
+    implementation("androidx.webkit:webkit:1.11.0")
     implementation("org.java-websocket:Java-WebSocket:1.5.6")
 }

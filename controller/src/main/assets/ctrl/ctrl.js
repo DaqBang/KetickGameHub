@@ -13,7 +13,7 @@ const DEFAULT_PORT = 8765;
 
 const S = {
   view: 'setup',        // setup | connecting | lost | game
-  name: '', emoji: EMOJIS[0],
+  name: '', emoji: EMOJIS[0], pin: '', token: '',
   tvs: [], target: null,
   you: null, ui: null,
   userClosed: false, retries: 0, retryTimer: 0,
@@ -89,6 +89,8 @@ function renderSetup() {
     <label>Nama kau</label>
     <input id="nm" class="field" maxlength="14" placeholder="Contoh: Ketick" value="${esc(S.name)}">
     <div class="emojis">${EMOJIS.map(e => `<button data-e="${e}" class="${e === S.emoji ? 'on' : ''}">${e}</button>`).join('')}</div>
+    <label>Kod pairing pada TV</label>
+    <input id="pin" class="field" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 digit" value="${esc(S.pin)}">
     <h2>📺 TV dijumpai</h2>
     <div id="tvs" class="tvs"></div>
     <div class="err" id="err">${esc(S.err)}</div>
@@ -99,6 +101,7 @@ function renderSetup() {
   </div>`;
   const nm = document.getElementById('nm');
   nm.addEventListener('input', () => { S.name = nm.value; });
+  document.getElementById('pin').addEventListener('input', e => { S.pin = e.target.value.replace(/[^0-9]/g, '').slice(0,6); e.target.value = S.pin; });
   app.querySelectorAll('.emojis button').forEach(b => b.addEventListener('click', () => {
     S.emoji = b.dataset.e;
     app.querySelectorAll('.emojis button').forEach(x => x.classList.toggle('on', x === b));
@@ -129,7 +132,9 @@ function renderTvList() {
 }
 
 function connectTo(tv) {
-  S.name = (S.name || '').trim();
+  S.name = (S.name || '').trim().slice(0,14);
+  if (!/^\d{6}$/.test(S.pin)) { toast('Masukkan 6 digit kod pairing pada TV'); return; }
+  S.token = ''; S.userClosed = false;
   if (!S.name) {
     toast('Isi nama dulu 🙂');
     const nm = document.getElementById('nm');
@@ -158,7 +163,7 @@ function renderStatus(icon, title, text, withCancel = true) {
 function leave() {
   S.userClosed = true;
   clearTimeout(S.retryTimer);
-  S.target = null;
+  S.target = null; S.token = '';
   CtrlNative.disconnect();
 }
 
@@ -175,9 +180,8 @@ window.onDiscoveryError = code => {
 window.onConnState = (st, msg) => {
   if (st === 'connecting') return;
   if (st === 'open') {
-    S.retries = 0;
     S.view = 'game';
-    send({ t: 'hello', deviceId: CtrlNative.deviceId(), name: S.name, emoji: S.emoji });
+    send({ t: 'hello', deviceId: CtrlNative.deviceId(), name: S.name, emoji: S.emoji, pin: S.pin, ...(S.token ? {token:S.token} : {}) });
     renderGameShell();
     renderUi({ screen: 'wait', icon: '🤝', title: 'Tersambung', text: 'Menunggu TV…' });
     vib(40);
@@ -207,10 +211,13 @@ window.onConnState = (st, msg) => {
 window.onTvMessage = s => {
   let m;
   try { m = JSON.parse(s); } catch (e) { return; }
-  if (m.t === 'welcome') { S.you = m.you; renderTop(); }
-  else if (m.t === 'ui') { S.ui = m; renderUi(m); }
-  else if (m.t === 'toast') toast(m.text);
-  else if (m.t === 'vibrate') vib(m.ms);
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return;
+  if (m.t === 'paired' && typeof m.token === 'string' && /^[a-f0-9]{64}$/.test(m.token)) { S.token = m.token; S.retries = 0; }
+  else if (m.t === 'pairError') { S.err = 'Pairing gagal. Semak kod TV atau tunggu 60 saat.'; S.pin = ''; leave(); }
+  else if (m.t === 'welcome' && S.token && m.you && typeof m.you === 'object') { S.you = m.you; renderTop(); }
+  else if (m.t === 'ui' && S.token) { try { S.ui = m; renderUi(m); } catch (e) { toast('Data game tidak sah'); } }
+  else if (m.t === 'toast' && S.token && typeof m.text === 'string') toast(m.text.slice(0, 200));
+  else if (m.t === 'vibrate' && S.token && Number.isFinite(m.ms)) vib(Math.max(1, Math.min(1000, m.ms)));
   else if (m.t === 'full') { toast('TV penuh (maksimum 8 pemain)'); leave(); }
 };
 window.ctrlBack = () => {
@@ -257,7 +264,7 @@ function renderUi(u) {
   runCleanup();
   const box = document.getElementById('ui');
   if (!box) return;
-  const fn = SCREENS[u.screen] || SCREENS.wait;
+  const fn = Object.prototype.hasOwnProperty.call(SCREENS, u.screen) ? SCREENS[u.screen] : SCREENS.wait;
   fn(u, box);
   renderTop();
 }
@@ -274,7 +281,7 @@ const SCREENS = {
     box.innerHTML = `<div class="title">${esc(u.title || 'Pilih game')}</div><div class="menu">${(u.games || []).map(g =>
       `<button class="game-btn ${g.ok ? '' : 'no'}" data-id="${esc(g.id)}"><span class="ic">${esc(g.icon)}</span>
       <span><div class="nm">${esc(g.name)}</div><div class="ds">${esc(g.desc)}</div>
-      <div class="ds">👥 min ${g.min} pemain${g.ok ? '' : ' (tak cukup lagi)'}</div></span></button>`).join('')}</div>`;
+      <div class="ds">👥 min ${esc(g.min)} pemain${g.ok ? '' : ' (tak cukup lagi)'}</div></span></button>`).join('')}</div>`;
     box.querySelectorAll('.game-btn').forEach(b => b.addEventListener('click', () => {
       vib(30);
       send({ t: 'pick', game: b.dataset.id });

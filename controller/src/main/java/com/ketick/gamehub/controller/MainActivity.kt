@@ -22,6 +22,11 @@ import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebView
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import androidx.webkit.WebViewAssetLoader
+import java.io.ByteArrayInputStream
+import android.webkit.WebViewClient
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -49,6 +54,8 @@ class MainActivity : Activity() {
         .pingInterval(5, TimeUnit.SECONDS)
         .connectTimeout(5, TimeUnit.SECONDS)
         .readTimeout(0, TimeUnit.MILLISECONDS)
+        .followRedirects(false)
+        .followSslRedirects(false)
         .build()
 
     @Volatile private var ws: WebSocket? = null
@@ -70,12 +77,34 @@ class MainActivity : Activity() {
         prefs = getSharedPreferences("gamehub", Context.MODE_PRIVATE)
         nsd = getSystemService(Context.NSD_SERVICE) as NsdManager
 
+        val assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+        WebView.setWebContentsDebuggingEnabled(false)
         web = WebView(this)
+        web.settings.allowFileAccess = false
+        web.settings.allowContentAccess = false
+        web.settings.javaScriptCanOpenWindowsAutomatically = false
+        web.settings.setSupportMultipleWindows(false)
+        web.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
         web.setBackgroundColor(Color.parseColor("#0b0b1a"))
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.textZoom = 100
         web.settings.mediaPlaybackRequiresUserGesture = false
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = true
+            @Suppress("DEPRECATION")
+            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean = true
+            override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest): WebResourceResponse {
+                val uri = request.url
+                if (uri.scheme == "https" && uri.host == "appassets.androidplatform.net" && uri.port == -1 &&
+                    uri.path?.startsWith("/assets/ctrl/") == true) {
+                    assetLoader.shouldInterceptRequest(uri)?.let { return it }
+                }
+                return WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+            }
+        }
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
                 main.post { handleCamRequest(request) }
@@ -87,12 +116,16 @@ class MainActivity : Activity() {
         }
         web.addJavascriptInterface(Bridge(), "CtrlNative")
         setContentView(web)
-        web.loadUrl("file:///android_asset/ctrl/index.html")
+        web.loadUrl("https://appassets.androidplatform.net/assets/ctrl/index.html")
     }
 
     // ---------- Kamera untuk game AR (getUserMedia dalam WebView) ----------
 
     private fun handleCamRequest(req: PermissionRequest) {
+        if (req.origin.scheme != "https" || req.origin.host != "appassets.androidplatform.net" || req.origin.port !in listOf(-1, 443)) {
+            req.deny()
+            return
+        }
         val wanted = req.resources.filter { it == PermissionRequest.RESOURCE_VIDEO_CAPTURE }
         if (wanted.isEmpty()) {
             req.deny()
@@ -248,7 +281,14 @@ class MainActivity : Activity() {
         ws = null
         js("onConnState", "connecting")
         val req = try {
-            Request.Builder().url("ws://$host:$port/").build()
+            // Literal local address only; no URL injection or remote redirects.
+            val literal = host.removePrefix("[").removeSuffix("]")
+            require(port in 1..65535 && (literal.matches(Regex("[0-9.]+")) || (literal.contains(':') && literal.matches(Regex("[0-9a-fA-F:.]+")))))
+            val address = InetAddress.getByName(literal)
+            val ula = address is Inet6Address && (address.address[0].toInt() and 0xfe) == 0xfc
+            require(address.isSiteLocalAddress || address.isLinkLocalAddress || ula) { "Alamat LAN diperlukan" }
+            val url = okhttp3.HttpUrl.Builder().scheme("http").host(literal).port(port).build()
+            Request.Builder().url(url).build()
         } catch (e: Exception) {
             js("onConnState", "error", e.message ?: "URL tidak sah")
             return
@@ -259,7 +299,10 @@ class MainActivity : Activity() {
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
-                if (gen == connGen) js("onTvMessage", text)
+                if (gen == connGen) {
+                    if (text.length > 65536 || text.toByteArray(Charsets.UTF_8).size > 65536) webSocket.close(1009, "message too large")
+                    else js("onTvMessage", text)
+                }
             }
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -314,7 +357,7 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun send(json: String) {
-            ws?.send(json)
+            if (json.length <= 32768 && json.toByteArray(Charsets.UTF_8).size <= 32768) ws?.send(json)
         }
 
         @JavascriptInterface

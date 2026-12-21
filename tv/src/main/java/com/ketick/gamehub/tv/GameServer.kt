@@ -1,5 +1,11 @@
 package com.ketick.gamehub.tv
 
+import org.java_websocket.drafts.Draft_6455
+import org.java_websocket.extensions.IExtension
+import org.java_websocket.protocols.Protocol
+import java.nio.ByteBuffer
+import android.os.Handler
+import android.os.Looper
 import org.java_websocket.WebSocket
 import org.java_websocket.handshake.ClientHandshake
 import org.java_websocket.server.WebSocketServer
@@ -12,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * Semua logik game ada dalam JavaScript (assets/tv); kelas ini cuma hantar mesej.
  */
 class GameServer(port: Int, private val listener: Listener) :
-    WebSocketServer(InetSocketAddress(port)) {
+    WebSocketServer(InetSocketAddress(port), listOf(Draft_6455(emptyList<IExtension>(), listOf(Protocol("")), 32768))) {
 
     interface Listener {
         fun onStarted(port: Int)
@@ -25,6 +31,10 @@ class GameServer(port: Int, private val listener: Listener) :
     private val ids = ConcurrentHashMap<WebSocket, Int>()
     private val conns = ConcurrentHashMap<Int, WebSocket>()
     private val next = AtomicInteger(1)
+    private val budgets = ConcurrentHashMap<WebSocket, RateBudget>()
+    private val globalBudget = RateBudget(400.0, 800.0)
+    private val paired = ConcurrentHashMap.newKeySet<Int>()
+    private val deadlines = Handler(Looper.getMainLooper())
 
     init {
         isReuseAddr = true
@@ -35,27 +45,53 @@ class GameServer(port: Int, private val listener: Listener) :
         listener.onStarted(port)
     }
 
-    override fun onOpen(conn: WebSocket, handshake: ClientHandshake) {
+    @Synchronized override fun onOpen(conn: WebSocket, handshake: ClientHandshake) {
+        if (handshake.hasFieldValue("Origin") || ids.size >= 16) {
+            conn.close(1008, "connection refused")
+            return
+        }
+        budgets[conn] = RateBudget(100.0, 200.0)
         val id = next.getAndIncrement()
         ids[conn] = id
         conns[id] = conn
         listener.onOpen(id)
+        deadlines.postDelayed({
+            if (ids[conn] == id && !paired.contains(id)) conn.close(1008, "pairing timeout")
+        }, 10_000L)
     }
 
     override fun onClose(conn: WebSocket, code: Int, reason: String?, remote: Boolean) {
+        budgets.remove(conn)
         val id = ids.remove(conn) ?: return
         conns.remove(id)
+        paired.remove(id)
         listener.onClose(id)
     }
 
     override fun onMessage(conn: WebSocket, message: String) {
         val id = ids[conn] ?: return
+        if (message.length > 32768 || message.toByteArray(Charsets.UTF_8).size > 32768) {
+            conn.close(1009, "message too large")
+            return
+        }
+        if (budgets[conn]?.allow() != true || !globalBudget.allow()) {
+            conn.close(1008, "rate limit")
+            return
+        }
         listener.onMessage(id, message)
+    }
+
+    override fun onMessage(conn: WebSocket, message: ByteBuffer) {
+        conn.close(1003, "text only")
     }
 
     override fun onError(conn: WebSocket?, ex: Exception) {
         // conn == null bermaksud ralat pada server sendiri (contoh: port sudah digunakan)
         if (conn == null) listener.onFailed(ex)
+    }
+
+    fun confirmPairing(cid: Int) {
+        if (conns[cid]?.isOpen == true) paired.add(cid)
     }
 
     fun sendTo(cid: Int, msg: String) {
