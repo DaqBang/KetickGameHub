@@ -142,6 +142,7 @@ const Hub = {
       this.players.push(p);
     }
     this.byCid.set(cid, p);
+    if (HubNative.confirmPairing) HubNative.confirmPairing(cid);
     this.sendRaw(cid, { t: 'paired', token: p.sessionToken });
     this.toast(`${p.emoji} ${p.name} masuk`);
     this.welcomeAll();

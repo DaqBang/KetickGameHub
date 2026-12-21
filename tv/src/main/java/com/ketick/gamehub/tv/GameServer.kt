@@ -4,6 +4,8 @@ import org.java_websocket.drafts.Draft_6455
 import org.java_websocket.extensions.IExtension
 import org.java_websocket.protocols.Protocol
 import java.nio.ByteBuffer
+import android.os.Handler
+import android.os.Looper
 import org.java_websocket.WebSocket
 import org.java_websocket.handshake.ClientHandshake
 import org.java_websocket.server.WebSocketServer
@@ -31,6 +33,8 @@ class GameServer(port: Int, private val listener: Listener) :
     private val next = AtomicInteger(1)
     private val budgets = ConcurrentHashMap<WebSocket, RateBudget>()
     private val globalBudget = RateBudget(400.0, 800.0)
+    private val paired = ConcurrentHashMap.newKeySet<Int>()
+    private val deadlines = Handler(Looper.getMainLooper())
 
     init {
         isReuseAddr = true
@@ -51,12 +55,16 @@ class GameServer(port: Int, private val listener: Listener) :
         ids[conn] = id
         conns[id] = conn
         listener.onOpen(id)
+        deadlines.postDelayed({
+            if (ids[conn] == id && !paired.contains(id)) conn.close(1008, "pairing timeout")
+        }, 10_000L)
     }
 
     override fun onClose(conn: WebSocket, code: Int, reason: String?, remote: Boolean) {
         budgets.remove(conn)
         val id = ids.remove(conn) ?: return
         conns.remove(id)
+        paired.remove(id)
         listener.onClose(id)
     }
 
@@ -80,6 +88,10 @@ class GameServer(port: Int, private val listener: Listener) :
     override fun onError(conn: WebSocket?, ex: Exception) {
         // conn == null bermaksud ralat pada server sendiri (contoh: port sudah digunakan)
         if (conn == null) listener.onFailed(ex)
+    }
+
+    fun confirmPairing(cid: Int) {
+        if (conns[cid]?.isOpen == true) paired.add(cid)
     }
 
     fun sendTo(cid: Int, msg: String) {

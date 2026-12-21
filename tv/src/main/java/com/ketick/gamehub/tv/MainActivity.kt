@@ -182,6 +182,11 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun confirmPairing(cid: Int) {
+            server?.confirmPairing(cid)
+        }
+
+        @JavascriptInterface
         fun kick(cid: Int) {
             server?.kick(cid)
         }

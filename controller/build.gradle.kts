@@ -1,3 +1,8 @@
+import java.security.KeyStore
+import java.security.PrivateKey
+import java.security.MessageDigest
+import java.security.cert.X509Certificate
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -51,10 +56,38 @@ android {
     }
 }
 
-// Fail closed when packaging release artifacts without private signing configuration.
+// Verify the private key before any release build or packaging task.
+val verifyProductionSigning = tasks.register("verifyProductionSigning") {
+    doLast {
+        check(hasReleaseSigning) { "Production signing environment is required" }
+        val file = rootProject.file(requireNotNull(releaseStore)).canonicalFile
+        check(file.isFile && !file.toPath().startsWith(rootProject.rootDir.canonicalFile.toPath())) {
+            "Production keystore must be an existing file outside the repository"
+        }
+        val storePass = requireNotNull(releaseStorePassword).toCharArray()
+        val keyPass = requireNotNull(releaseKeyPassword).toCharArray()
+        try {
+            val store = KeyStore.getInstance(file, storePass)
+            val alias = requireNotNull(releaseAlias)
+            check(store.isKeyEntry(alias) && store.getKey(alias, keyPass) is PrivateKey) {
+                "Production signing alias must contain a private key"
+            }
+            val cert = store.getCertificate(alias) as? X509Certificate
+                ?: error("Production signing certificate must be X.509")
+            cert.checkValidity()
+            val fingerprint = MessageDigest.getInstance("SHA-256").digest(cert.encoded)
+                .joinToString(":") { "%02X".format(it.toInt() and 0xff) }
+            logger.lifecycle("Production certificate SHA-256: $fingerprint")
+        } finally {
+            storePass.fill('\u0000')
+            keyPass.fill('\u0000')
+        }
+    }
+}
 tasks.configureEach {
-    if (name == "assembleRelease" || name == "bundleRelease" || name == "packageRelease" || name == "packageReleaseBundle") {
-        doFirst { check(hasReleaseSigning) { "Production signing environment is required" } }
+    if (name in setOf("preReleaseBuild", "validateSigningRelease", "assembleRelease", "bundleRelease",
+            "packageRelease", "packageReleaseBundle", "signReleaseBundle")) {
+        dependsOn(verifyProductionSigning)
     }
 }
 

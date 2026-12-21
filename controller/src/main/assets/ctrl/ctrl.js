@@ -216,8 +216,8 @@ window.onTvMessage = s => {
   else if (m.t === 'pairError') { S.err = 'Pairing gagal. Semak kod TV atau tunggu 60 saat.'; S.pin = ''; leave(); }
   else if (m.t === 'welcome' && S.token && m.you && typeof m.you === 'object') { S.you = m.you; renderTop(); }
   else if (m.t === 'ui' && S.token) { try { S.ui = m; renderUi(m); } catch (e) { toast('Data game tidak sah'); } }
-  else if (m.t === 'toast') toast(m.text);
-  else if (m.t === 'vibrate') vib(m.ms);
+  else if (m.t === 'toast' && S.token && typeof m.text === 'string') toast(m.text.slice(0, 200));
+  else if (m.t === 'vibrate' && S.token && Number.isFinite(m.ms)) vib(Math.max(1, Math.min(1000, m.ms)));
   else if (m.t === 'full') { toast('TV penuh (maksimum 8 pemain)'); leave(); }
 };
 window.ctrlBack = () => {
@@ -264,7 +264,7 @@ function renderUi(u) {
   runCleanup();
   const box = document.getElementById('ui');
   if (!box) return;
-  const fn = SCREENS[u.screen] || SCREENS.wait;
+  const fn = Object.prototype.hasOwnProperty.call(SCREENS, u.screen) ? SCREENS[u.screen] : SCREENS.wait;
   fn(u, box);
   renderTop();
 }

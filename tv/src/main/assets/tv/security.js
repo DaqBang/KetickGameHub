@@ -26,7 +26,8 @@ const HubSecurity = (() => {
     let f=(failed.get(h)||[]).filter(t=>now-t<60000);
     if(f.length>=10) return 'locked';
     if(p || !pin(code) || !same(code,m.pin)) { f.push(now); failed.set(h,f); return 'denied'; }
-    return h.online().length>=8 ? 'full' : 'new';
+    // Bound retained identities as well as live sockets while a game/result is active.
+    return h.online().length>=8 || (h.phase !== 'lobby' && h.players.length>=8) ? 'full' : 'new';
   }
   const op = a => Array.isArray(a) && (
     (a[0]==='c' && a.length===1) ||
