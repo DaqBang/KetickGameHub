@@ -3,6 +3,12 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val releaseStore = System.getenv("KETICK_KEYSTORE")
+val releaseStorePassword = System.getenv("KETICK_STORE_PASSWORD")
+val releaseAlias = System.getenv("KETICK_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("KETICK_KEY_PASSWORD")
+val hasReleaseSigning = listOf(releaseStore, releaseStorePassword, releaseAlias, releaseKeyPassword).all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.ketick.gamehub.controller"
     compileSdk = 34
@@ -11,27 +17,28 @@ android {
         applicationId = "com.ketick.gamehub.controller"
         minSdk = 23
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
     }
 
-    // Keystore tetap supaya APK baru boleh install atas APK lama (tak perlu uninstall).
     signingConfigs {
-        create("fixed") {
-            storeFile = rootProject.file("keystore/gamehub.keystore")
-            storePassword = "android"
-            keyAlias = "gamehub"
-            keyPassword = "android"
+        if (hasReleaseSigning) {
+            create("production") {
+                storeFile = rootProject.file(requireNotNull(releaseStore))
+                storePassword = releaseStorePassword
+                keyAlias = releaseAlias
+                keyPassword = releaseKeyPassword
+            }
         }
     }
-
     buildTypes {
         getByName("debug") {
-            signingConfig = signingConfigs.getByName("fixed")
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
         }
         getByName("release") {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("fixed")
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("production")
         }
     }
 
@@ -44,6 +51,14 @@ android {
     }
 }
 
+// Fail closed when packaging release artifacts without private signing configuration.
+tasks.configureEach {
+    if (name == "assembleRelease" || name == "bundleRelease" || name == "packageRelease" || name == "packageReleaseBundle") {
+        doFirst { check(hasReleaseSigning) { "Production signing environment is required" } }
+    }
+}
+
 dependencies {
+    implementation("androidx.webkit:webkit:1.11.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }

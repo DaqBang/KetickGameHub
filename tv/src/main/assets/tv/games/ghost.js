@@ -187,7 +187,7 @@ Hub.register({
       s.hurtSet.add(gid); s.hurts++;
       h.addScore(p, -GHOST_HURT);
       this.addFeed(p, `kena serang ${GHOST_TYPES[g.k].icon}! -${GHOST_HURT}`, true);
-    } else if (m.done) {
+    } else if (m.done && s.dead.size + s.hurtSet.size === this.ghosts.length) {
       // Phone kata semua hantu dah ditembak atau sempat serang.
       s.done = true;
       let bonus = 0;

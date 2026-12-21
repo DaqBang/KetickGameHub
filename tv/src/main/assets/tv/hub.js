@@ -35,7 +35,8 @@ function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   window.HubNative = {
     send: (cid, json) => ch.postMessage({ to: cid, data: json }),
     kick: cid => ch.postMessage({ to: cid, kick: true }),
-    info: () => JSON.stringify({ ip: location.hostname || 'dev', port: 0, name: 'Dev TV (browser)' }),
+    info: () => JSON.stringify({ ip: location.hostname || 'dev', port: 0, name: 'Dev TV (browser)', pairingCode: '123456' }),
+    randomToken: () => Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join(''),
   };
   ch.onmessage = e => {
     const m = e.data;
@@ -93,6 +94,7 @@ const Hub = {
 
   onMsg(cid, m) {
     if (m.t === 'hello') return this.hello(cid, m);
+    if (!HubSecurity.command(m, this.game && this.game.id)) return;
     const p = this.byCid.get(cid);
     if (!p) return;
     if (m.t === 'pick') {
@@ -109,8 +111,15 @@ const Hub = {
   },
 
   hello(cid, m) {
+    const auth = HubSecurity.authorize(this, cid, m, this.info.pairingCode);
+    if (auth !== 'new' && auth !== 'resume') {
+      if (auth === 'already') return;
+      this.sendRaw(cid, { t: auth === 'full' ? 'full' : 'pairError' });
+      try { HubNative.kick(cid); } catch (e) { /* ignore */ }
+      return;
+    }
     const name = String(m.name || '').trim().slice(0, 14) || 'Pemain';
-    const emoji = String(m.emoji || '🙂').slice(0, 4);
+    const emoji = HubSecurity.emoji(m.emoji);
     const deviceId = String(m.deviceId || ('cid-' + cid));
     let p = this.players.find(x => x.deviceId === deviceId);
     if (p) {
@@ -122,15 +131,18 @@ const Hub = {
       Object.assign(p, { cid, name, emoji, online: true });
     } else {
       if (this.online().length >= MAX_PLAYERS) { this.sendRaw(cid, { t: 'full' }); return; }
+      const sessionToken = HubNative.randomToken();
+      if (!HubSecurity.token(sessionToken)) { HubNative.kick(cid); return; }
       const used = new Set(this.players.map(x => x.color));
       p = {
-        id: ++this._seq, deviceId, cid, name, emoji,
+        id: ++this._seq, deviceId, cid, name, emoji, sessionToken,
         color: PLAYER_COLORS.find(c => !used.has(c)) || pick(PLAYER_COLORS),
         score: 0, online: true, lastUi: null,
       };
       this.players.push(p);
     }
     this.byCid.set(cid, p);
+    this.sendRaw(cid, { t: 'paired', token: p.sessionToken });
     this.toast(`${p.emoji} ${p.name} masuk`);
     this.welcomeAll();
     if (this.phase === 'lobby') {
@@ -328,7 +340,7 @@ const Hub = {
         <div class="mn">👥 ${g.min}–${g.max} pemain</div></div>`).join('')}</div>
       <div class="joinbox"><div class="ic">📱</div><div>
         Buka app <b>GameHub Controller</b> di phone (WiFi sama dengan TV). TV akan dijumpai secara auto.<br>
-        <span class="muted">Manual: ${esc(this.info.name)} · <b>${esc(this.info.ip)}:${this.info.port}</b></span>
+        <span class="muted">Kod pairing: <b>${esc(this.info.pairingCode || "------")}</b><br>Manual: ${esc(this.info.name)} · <b>${esc(this.info.ip)}:${this.info.port}</b></span>
       </div></div></div>`;
     this.stage.querySelectorAll('.gcard').forEach(c => c.addEventListener('click', () => this.startGame(c.dataset.id)));
     const f = (prev && this.stage.querySelector(`.gcard[data-id="${prev}"]`)) || this.stage.querySelector('.gcard');

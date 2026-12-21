@@ -4,3 +4,10 @@ local.properties
 .idea/
 *.iml
 .DS_Store
+
+# Never commit signing material
+*.keystore
+*.jks
+*.p12
+keystore/
+keystore.properties
