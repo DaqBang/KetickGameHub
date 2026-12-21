@@ -14,6 +14,7 @@ Game Party (fasa 1):
 | 🎨 Lukis & Teka | 2–8 | Kanvas lukis / taip tekaan |
 | 🕵️ Siapa Penipu | 3–8 | Kad rahsia (tekan & tahan) + undi |
 | 👻 Tembak Hantu (AR) | 1–8 | Kamera + giroskop: pusing badan, tekan skrin untuk tembak |
+| 🏎️ Lumba Stereng | 1–8 | Phone jadi stereng: senget untuk belok, tekan skrin untuk minyak. 3 litar × 3 pusingan |
 
 ## Build (GitHub Actions)
 
@@ -64,6 +65,10 @@ Semua logik game berada dalam JavaScript di TV. Phone hanya memaparkan skrin yan
 ### Tembak Hantu (AR)
 
 Skrin `ar` (`controller/.../ctrl/ar.js`) buka kamera belakang melalui `getUserMedia` dan baca giroskop melalui `deviceorientation`. Tiada ARCore: hantu diletakkan mengikut arah (yaw/pitch), jarak disimulasi. Setiap phone dapat set hantu yang sama setiap gelombang, tapi "bilik" sendiri. Phone hantar `{hit, gid}`, `{hurt, gid}` dan `{done}`; TV kira markah. App controller minta kebenaran **kamera** kali pertama game ini dibuka. Kalau kamera ditolak atau tiada giroskop, game masih boleh dimain (latar gelap, leret skrin untuk pusing).
+
+### Lumba Stereng
+
+Skrin `wheel` (`controller/.../ctrl/wheel.js`) baca sudut graviti dalam satah skrin (`devicemotion`), relatif kepada cara phone dipegang masa undur mula. Pegang phone melintang macam stereng, senget kiri/kanan untuk belok, tekan & tahan skrin untuk minyak. Phone hantar `{s, g}` (stereng -1..1, minyak 0/1) kira-kira 20 kali sesaat. Fizik, pusingan dan kedudukan semua dikira di TV (`tv/.../games/race.js`). Kalau pemain kurang dari 4, kereta bot isi grid. Markah ikut tempat: 10, 7, 5, 4, 3, 2, 1, 1. Tiada sensor (contoh: uji dalam browser)? Minyak auto, tekan separuh kiri/kanan skrin untuk belok.
 
 ### Protokol (JSON melalui WebSocket)
 
