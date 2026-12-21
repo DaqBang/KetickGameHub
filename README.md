@@ -14,7 +14,7 @@ Game Party (fasa 1):
 | 🎨 Lukis & Teka | 2–8 | Kanvas lukis / taip tekaan |
 | 🕵️ Siapa Penipu | 3–8 | Kad rahsia (tekan & tahan) + undi |
 | 👻 Tembak Hantu (AR) | 1–8 | Kamera + giroskop: pusing badan, tekan skrin untuk tembak |
-| 🏎️ Lumba Stereng | 1–8 | Phone jadi stereng: senget untuk belok, tekan skrin untuk minyak. 3 litar × 3 pusingan |
+| 🚗 Lumba AR Ruang Tamu | 1–8 | Kamera ke lantai, pandu kereta kecil atas karpet maya dengan butang ◀ ▶. Kutip bintang, elak kon |
 
 ## Build (GitHub Actions)
 
@@ -66,9 +66,9 @@ Semua logik game berada dalam JavaScript di TV. Phone hanya memaparkan skrin yan
 
 Skrin `ar` (`controller/.../ctrl/ar.js`) buka kamera belakang melalui `getUserMedia` dan baca giroskop melalui `deviceorientation`. Tiada ARCore: hantu diletakkan mengikut arah (yaw/pitch), jarak disimulasi. Setiap phone dapat set hantu yang sama setiap gelombang, tapi "bilik" sendiri. Phone hantar `{hit, gid}`, `{hurt, gid}` dan `{done}`; TV kira markah. App controller minta kebenaran **kamera** kali pertama game ini dibuka. Kalau kamera ditolak atau tiada giroskop, game masih boleh dimain (latar gelap, leret skrin untuk pusing).
 
-### Lumba Stereng
+### Lumba AR Ruang Tamu (versi ringan)
 
-Skrin `wheel` (`controller/.../ctrl/wheel.js`) baca sudut graviti dalam satah skrin (`devicemotion`), relatif kepada cara phone dipegang masa undur mula. Pegang phone melintang macam stereng, senget kiri/kanan untuk belok, tekan & tahan skrin untuk minyak. Phone hantar `{s, g}` (stereng -1..1, minyak 0/1) kira-kira 20 kali sesaat. Fizik, pusingan dan kedudukan semua dikira di TV (`tv/.../games/race.js`). Kalau pemain kurang dari 4, kereta bot isi grid. Markah ikut tempat: 10, 7, 5, 4, 3, 2, 1, 1. Tiada sensor (contoh: uji dalam browser)? Minyak auto, tekan separuh kiri/kanan skrin untuk belok.
+Skrin `carar` (`controller/.../ctrl/carar.js`) buka kamera belakang dan letak "karpet" maya 1.6 m × 1.6 m atas lantai di tempat phone dihalakan masa undur mula. Giroskop (`deviceorientation`) kekalkan karpet di tempat sama bila phone dipusing; tinggi phone dianggap tetap (1 m), tiada ARCore. Kereta jalan sendiri, pemain cuma tekan & tahan ◀ ▶. Kutip ⭐ (+1 markah), langgar 🚧 buat kereta berpusing sekejap. Semua pemain dapat susunan kon dan bintang sama (seed). Phone hantar `{star}` dan `{p:[x,y,a]}`; TV (`tv/.../games/carar.js`) tunjuk peta mini karpet setiap pemain. 3 pusingan × 45 saat, kon bertambah setiap pusingan.
 
 ### Protokol (JSON melalui WebSocket)
 

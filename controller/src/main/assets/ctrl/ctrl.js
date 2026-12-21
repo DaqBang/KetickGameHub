@@ -4,7 +4,7 @@
  * Native (MainActivity.kt) cari TV guna NSD dan urus WebSocket. Event masuk:
  *   onTvsFound(json), onDiscoveryError(code), onConnState(state, msg), onTvMessage(json)
  * Controller ini "bodoh": TV hantar skrin (ui.screen) dan phone hanya paparkan.
- * Skrin: menu | wait | choices | buzzer | draw | text | card | result | ar (dalam ar.js) | wheel (dalam wheel.js)
+ * Skrin: menu | wait | choices | buzzer | draw | text | card | result | ar (dalam ar.js) | carar (dalam carar.js)
  */
 
 const EMOJIS = ['😀', '😎', '🤖', '🐱', '🐯', '🦊', '🐼', '🐸', '👻', '🦄', '🐔', '🍉'];
@@ -17,7 +17,7 @@ const S = {
   tvs: [], target: null,
   you: null, ui: null,
   userClosed: false, retries: 0, retryTimer: 0,
-  cleanup: null, backAt: 0, abortAt: 0, err: '', ar: null, wheel: null,
+  cleanup: null, backAt: 0, abortAt: 0, err: '', ar: null, carar: null,
 };
 
 /* Mod dev untuk browser: berbual dengan tab TV guna BroadcastChannel. */
@@ -253,7 +253,7 @@ function renderUi(u) {
   if (S.view !== 'game') return;
   // Skrin AR kekal hidup (kamera & sensor) bila TV hantar fasa baru, cuma kemas kini.
   if (u.screen === 'ar' && S.ar) { S.ar.update(u); renderTop(); return; }
-  if (u.screen === 'wheel' && S.wheel) { S.wheel.update(u); renderTop(); return; }
+  if (u.screen === 'carar' && S.carar) { S.carar.update(u); renderTop(); return; }
   runCleanup();
   const box = document.getElementById('ui');
   if (!box) return;
