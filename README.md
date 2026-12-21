@@ -13,6 +13,7 @@ Game Party (fasa 1):
 | ⚡ Tekan Pantas | 1–8 | Butang buzzer besar |
 | 🎨 Lukis & Teka | 2–8 | Kanvas lukis / taip tekaan |
 | 🕵️ Siapa Penipu | 3–8 | Kad rahsia (tekan & tahan) + undi |
+| 👻 Tembak Hantu (AR) | 1–8 | Kamera + giroskop: pusing badan, tekan skrin untuk tembak |
 
 ## Build (GitHub Actions)
 
@@ -58,7 +59,11 @@ WebView ctrl.js  <-> CtrlNative       WebView hub.js + games/*.js <-> HubNative
                      NsdManager <==== NSD register _ketickhub._tcp
 ```
 
-Semua logik game berada dalam JavaScript di TV. Phone hanya memaparkan skrin yang dihantar oleh TV, jadi game baru **tidak perlu kemas kini app controller**.
+Semua logik game berada dalam JavaScript di TV. Phone hanya memaparkan skrin yang dihantar oleh TV, jadi game baru **tidak perlu kemas kini app controller**, kecuali game yang perlukan skrin baru (contohnya skrin `ar`).
+
+### Tembak Hantu (AR)
+
+Skrin `ar` (`controller/.../ctrl/ar.js`) buka kamera belakang melalui `getUserMedia` dan baca giroskop melalui `deviceorientation`. Tiada ARCore: hantu diletakkan mengikut arah (yaw/pitch), jarak disimulasi. Setiap phone dapat set hantu yang sama setiap gelombang, tapi "bilik" sendiri. Phone hantar `{hit, gid}`, `{hurt, gid}` dan `{done}`; TV kira markah. App controller minta kebenaran **kamera** kali pertama game ini dibuka. Kalau kamera ditolak atau tiada giroskop, game masih boleh dimain (latar gelap, leret skrin untuk pusing).
 
 ### Protokol (JSON melalui WebSocket)
 
@@ -72,7 +77,7 @@ Phone → TV:
 TV → phone:
 
 - `{t:'welcome', you:{name, emoji, color, isHost}}`
-- `{t:'ui', screen, ...}`: skrin `menu | wait | choices | buzzer | draw | text | card | result`
+- `{t:'ui', screen, ...}`: skrin `menu | wait | choices | buzzer | draw | text | card | result | ar`
 - `{t:'toast', text}`, `{t:'vibrate', ms}`, `{t:'full'}`
 
 ### Tambah game baru
