@@ -18,7 +18,7 @@ if (window.addEventListener) {
   window.HubNative = {
     send: (cid, json) => ch.postMessage({ to: cid, data: json }),
     kick: cid => ch.postMessage({ to: cid, kick: true }),
-    info: () => JSON.stringify({ ip: location.hostname || 'dev', port: 0, name: 'Dev TV (browser)', pairingCode: '123456' }),
+    info: () => JSON.stringify({ ip: location.hostname || 'dev', port: 0, demo: true, name: 'Browser TV', pairingCode: '123456' }),
     randomToken: () => Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join(''),
   };
   ch.onmessage = e => {

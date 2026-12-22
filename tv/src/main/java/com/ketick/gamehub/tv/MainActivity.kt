@@ -33,7 +33,15 @@ class MainActivity : Activity() {
 
     private lateinit var web: WebView
     private var server: GameServer? = null
-    private var serverPort = 0
+    @Volatile private var serverPort = 0
+    @Volatile private var failed = false
+    private val monitor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
+    private var lastInfo = ""
+
+    private fun serverInfo() = JSONObject()
+        .put("t", "info").put("ip", localIp()).put("port", serverPort)
+        .put("name", tvName).put("pairingCode", pairingCode).put("failed", failed)
+
     private var pageReady = false
     private val queue = ArrayList<String>()
     private var nsdListener: NsdManager.RegistrationListener? = null
@@ -98,6 +106,15 @@ class MainActivity : Activity() {
         }
 
         startServer(DEFAULT_PORT)
+        // Observe LAN address changes off the UI thread, including Wi-Fi without internet.
+        monitor.scheduleWithFixedDelay({
+            val info = serverInfo()
+            val encoded = info.toString()
+            if (encoded != lastInfo) {
+                lastInfo = encoded
+                runOnUiThread { if (!isDestroyed) emit(info) }
+            }
+        }, 0, 2, java.util.concurrent.TimeUnit.SECONDS)
     }
 
     // ---------- Server ----------
@@ -106,12 +123,10 @@ class MainActivity : Activity() {
         val s = GameServer(port, object : GameServer.Listener {
             override fun onStarted(port: Int) {
                 runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
                     serverPort = port
                     registerNsd(port)
-                    emit(
-                        JSONObject().put("t", "info").put("ip", localIp())
-                            .put("port", port).put("name", tvName).put("pairingCode", pairingCode)
-                    )
+                    emit(serverInfo())
                 }
             }
 
@@ -126,7 +141,12 @@ class MainActivity : Activity() {
                 diagnostics.fault("server")
                 runOnUiThread {
                     // Port 8765 sibuk? Cuba port rawak.
+                    if (isDestroyed) return@runOnUiThread
                     if (serverPort == 0 && port != 0) startServer(0)
+                    else if (serverPort == 0) {
+                        failed = true
+                        emit(serverInfo())
+                    }
                 }
             }
         })
@@ -197,12 +217,7 @@ class MainActivity : Activity() {
         fun randomToken(): String = ByteArray(32).also { random.nextBytes(it) }.joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
         @JavascriptInterface
-        fun info(): String = JSONObject()
-            .put("ip", localIp())
-            .put("port", serverPort)
-            .put("name", tvName)
-            .put("pairingCode", pairingCode)
-            .toString()
+        fun info(): String = serverInfo().toString()
     }
 
     private fun localIp(): String {
@@ -232,6 +247,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        monitor.shutdownNow()
         nsdListener?.let {
             try {
                 (getSystemService(Context.NSD_SERVICE) as NsdManager).unregisterService(it)
