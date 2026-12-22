@@ -77,7 +77,8 @@ const app = document.getElementById('app');
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
-function send(o) {
+function send(o, owner = S.ui) {
+  if (['input','pick','lobby'].includes(o.t) && (owner !== S.ui || Touch.paused || S.view !== 'game')) return;
   if (o.t !== 'hello') {
     if (!S.sid) return;
     Object.assign(o, { sid: S.sid, seq: ++S.seq, round: S.ui && S.ui.seq });
@@ -94,16 +95,15 @@ function toast(t) {
   clearTimeout(toastT);
   toastT = setTimeout(() => el.classList.remove('show'), 2200);
 }
-function runCleanup() { if (S.cleanup) { try { S.cleanup(); } catch (e) { /* abaikan */ } S.cleanup = null; } }
+function runCleanup() { Smart.release(); Touch.invalidate(); if (S.cleanup) { try { S.cleanup(); } catch (e) { /* abaikan */ } S.cleanup = null; } }
 
 // ---------- Setup / cari TV ----------
 function renderSetup() {
   runCleanup();
   S.view = 'setup';
   app.innerHTML = `<div class="setup">
-    <header class="mobile-head">${Neon.brand}<details><summary aria-label="Tetapan">${Neon.icon('tune')}</summary>
-      <div class="n-panel">${Neon.settings()}</div></details></header>
-    <div class="pair-banner n-panel"><small>${Neon.icon('pad')} CONTROLLER</small><h1>Jom main!</h1>
+    <header class="mobile-head">${Neon.brand}<button data-settings class="pill" aria-label="Tetapan">${Neon.icon('tune')}</button></header>
+    <div class="pair-banner n-panel"><small>${Neon.icon('pad')} SMART CONTROLLER</small><h1>Jom main!</h1>
       <p>Guna Wi-Fi yang sama<br>dengan TV.</p></div>
     <section class="profile n-panel">
     <label for="nm">Nama pemain</label>
@@ -178,14 +178,17 @@ function connectTo(tv) {
 
 function renderStatus(icon, title, text, withCancel = true) {
   runCleanup();
-  app.innerHTML = `<div id="ui"><div class="center"><div class="icon-xl">${icon}</div>
+  app.innerHTML = `<div id="ui"><div class="center link-state"><div class="n-panel"><div class="signal">${Neon.icon('wifi')}</div>
     <div class="big" style="font-size:26px">${title}</div><div class="muted">${text || ''}</div>
-    ${withCancel ? '<button class="btn ghost" id="bCancel">Batal</button>' : ''}</div></div>`;
+    ${withCancel ? '<button class="btn ghost" id="bCancel">Batal</button>' : ''}</div></div></div>`;
   const b = document.getElementById('bCancel');
   if (b) b.addEventListener('click', () => leave());
 }
 
 function resetLink() {
+  Smart.close();
+  runCleanup();
+  S.abortAt = S.backAt = 0;
   clearInterval(S.heartbeat);
   S.sid = '';
   S.ui = S.you = S.probe = S.rtt = null;
@@ -220,7 +223,7 @@ window.onConnState = (st, msg) => {
     S.view = 'game';
     send({ t: 'hello', deviceId: CtrlNative.deviceId(), name: S.name, emoji: S.emoji, pin: S.pin || undefined, ...(S.token ? {token:S.token} : {}) });
     renderGameShell();
-    renderUi({ screen: 'wait', icon: '🤝', title: 'Tersambung', text: 'Menunggu TV…' });
+    renderUi({ screen: 'wait', icon: '🤝', title: 'Mengesahkan sesi', text: 'Menunggu TV…' });
     vib(40);
     return;
   }
@@ -268,8 +271,8 @@ window.onTvMessage = s => {
     S.heartbeat = setInterval(() => {
       if (S.probe && performance.now() - S.probe.at >= 6000) {
         resetLink();
-        runCleanup();
         S.view = 'connecting';
+        renderStatus('', 'TV tidak membalas', 'Menyambung semula…');
         CtrlNative.connect(S.target.host, S.target.port);
         return;
       }
@@ -295,6 +298,7 @@ window.onTvMessage = s => {
   else if (m.t === 'full') { toast('TV penuh (maksimum 8 pemain)'); leave(); }
 };
 window.ctrlBack = () => {
+  if (Smart.close()) return true;
   if (S.view === 'setup') return false;
   const now = Date.now();
   if (now - S.backAt < 2000) { leave(); return true; }
@@ -306,8 +310,9 @@ window.ctrlBack = () => {
 // ---------- Rangka skrin game ----------
 function renderGameShell() {
   runCleanup();
-  app.innerHTML = `<header class="top"><span class="me" id="me"></span><span class="hb hidden" id="hb">👑 HOST</span>
-    <button class="btn small ghost hidden" id="bAbort">⏹ Lobi</button>
+  app.innerHTML = `<header class="top"><div class="signature">${Neon.brand}</div><span id="link"></span><span class="me" id="me"></span><span class="hb hidden" id="hb">HOST</span>
+    <button class="btn small ghost hidden" id="bAbort">Lobi</button>
+    <button data-settings aria-label="Tetapan" class="pill">${Neon.icon('tune')}</button>
     <button class="btn small ghost" id="bQuit">Keluar</button></header><div id="ui"></div>`;
   document.getElementById('bQuit').addEventListener('click', () => leave());
   document.getElementById('bAbort').addEventListener('click', () => {
@@ -323,7 +328,9 @@ function renderTop() {
   const me = document.getElementById('me');
   if (!me) return;
   const y = S.you || { name: S.name, emoji: S.emoji, color: '#6741d9', isHost: false };
-  me.textContent = `${y.emoji} ${y.name}` + (S.rtt == null ? '' : ` · ${S.score} ⭐ · ${S.rtt} ms`);
+  me.textContent = `${y.emoji} ${y.name}` + (S.ui?.state === 'game' ? ` · ${S.score} ★` : '');
+  const link = document.getElementById('link');
+  link.textContent = S.sid ? '● Online' + (S.rtt == null ? '' : ` · ${S.rtt} ms`) : 'Pairing…';
   document.querySelector('.top').style.setProperty('--c', y.color);
   document.getElementById('hb').classList.toggle('hidden', !y.isHost);
   const inGame = S.ui && S.ui.state === 'game';
@@ -332,14 +339,9 @@ function renderTop() {
 
 function renderUi(u) {
   if (S.view !== 'game') return;
-  // Skrin AR kekal hidup (kamera & sensor) bila TV hantar fasa baru, cuma kemas kini.
-  if (u.screen === 'ar' && S.ar) { S.ar.update(u); renderTop(); return; }
-  if (u.screen === 'carar' && S.carar) { S.carar.update(u); renderTop(); return; }
-  runCleanup();
   const box = document.getElementById('ui');
   if (!box) return;
-  const fn = Object.prototype.hasOwnProperty.call(SCREENS, u.screen) ? SCREENS[u.screen] : SCREENS.wait;
-  fn(u, box);
+  Smart.render(u,box,SCREENS);
   renderTop();
 }
 
@@ -351,29 +353,20 @@ const SCREENS = {
       <div class="muted">${esc(u.text || '')}</div></div>`;
   },
 
-  menu(u, box) {
-    const games = (u.games || []).filter(g => Object.prototype.hasOwnProperty.call(Neon.games,g.id) &&
-      Number.isInteger(g.min) && g.min >= 1 && g.min <= 8);
-    box.innerHTML = `<div class="n-heading mobile-library">${Neon.icon('pad')} Pilih permainan</div>
-      <div class="covers">${games.map(g => Neon.card({id:g.id,min:g.min,max:8})).join('')}</div>`;
-    box.querySelectorAll('.n-card').forEach(b => b.addEventListener('click', () => {
-      vib(30);
-      send({ t: 'pick', game: b.dataset.id });
-    }));
-  },
+  menu(u, box) { Smart.menu(u,box); },
 
   choices(u, box) {
     const opts = u.options || [];
-    const grid = opts.length === 4 && opts.every(o => String(o.label).length <= 14);
+    const grid = opts.length >= 4;
     box.innerHTML = `<div class="title">${esc(u.title || '')}</div>
       ${u.prompt ? `<div class="prompt">${esc(u.prompt)}</div>` : ''}
-      <div class="choices ${grid ? 'grid2' : ''}">${opts.map(o =>
+      <div class="choices ${grid ? 'grid2' : ''}">${opts.map((o,i) =>
         `<button class="choice" data-id="${esc(o.id)}" style="--c:${esc(o.color || '#495057')}">
-        ${o.icon ? `<span class="sh">${esc(o.icon)}</span>` : ''}<span>${esc(o.label)}</span></button>`).join('')}</div>
+        <span class="sh">${esc(o.icon || i+1)}</span><span>${esc(o.label)}</span></button>`).join('')}</div>
       <div class="muted" id="sent"></div>`;
     const wrap = box.querySelector('.choices');
     box.querySelectorAll('.choice').forEach(b => b.addEventListener('click', () => {
-      if (wrap.classList.contains('locked')) return;
+      if (S.ui !== u || wrap.classList.contains('locked')) return;
       wrap.classList.add('locked');
       b.classList.add('sel');
       vib(40);
@@ -387,12 +380,11 @@ const SCREENS = {
     box.innerHTML = `<div class="title">${esc(u.title || '')}</div>
       <button class="buzzer" style="--c:${esc(u.color || '#e03131')}">${esc(u.label || 'TEKAN!')}</button>`;
     const b = box.querySelector('.buzzer');
-    const down = e => { e.preventDefault(); b.classList.add('down'); send({ t: 'input', buzz: 1 }); vib(50); };
-    const up = () => b.classList.remove('down');
-    b.addEventListener('pointerdown', down);
-    b.addEventListener('pointerup', up);
-    b.addEventListener('pointerleave', up);
-    b.addEventListener('pointercancel', up);
+    Touch.button(b, () => {
+      if (S.ui !== u || b.disabled) return;
+      send({ t: 'input', buzz: 1 },u);
+      vib(50);
+    });
   },
 
   card(u, box) {
@@ -400,7 +392,7 @@ const SCREENS = {
       <div class="big">${esc(u.big || '')}</div><div>${esc(u.text || '')}</div>`;
     box.innerHTML = `<div class="title">${esc(u.title || '')}</div>
       ${u.hold
-        ? `<div class="hold" style="--c:${esc(u.color || '#5f3dc4')}" id="hold"><div id="hc">👆 Tekan & tahan untuk lihat rahsia</div></div>`
+        ? `<div class="hold" style="--c:${esc(u.color || '#5f3dc4')}" id="hold"><div id="hc">Tekan & tahan untuk lihat rahsia</div></div>`
         : `<div class="card" style="--c:${esc(u.color || '#5f3dc4')}">${body}</div>`}
       ${u.note ? `<div class="muted">${esc(u.note)}</div>` : ''}
       <div style="flex:1"></div>
@@ -408,18 +400,15 @@ const SCREENS = {
     if (u.hold) {
       const h = document.getElementById('hold'), hc = document.getElementById('hc');
       const show = e => { e.preventDefault(); h.classList.add('on'); hc.innerHTML = body; vib(20); };
-      const hide = () => { h.classList.remove('on'); hc.textContent = '👆 Tekan & tahan untuk lihat rahsia'; };
-      h.addEventListener('pointerdown', show);
-      h.addEventListener('pointerup', hide);
-      h.addEventListener('pointerleave', hide);
-      h.addEventListener('pointercancel', hide);
+      const hide = () => { h.classList.remove('on'); hc.textContent = 'Tekan & tahan untuk lihat rahsia'; };
+      Touch.button(h,show,hide);
     }
     const ok = document.getElementById('bOk');
     if (ok) ok.addEventListener('click', () => {
       ok.disabled = true;
       ok.textContent = '✓ Dihantar';
       vib(30);
-      send({ t: 'input', ok: 1 });
+      send({ t: 'input', ok: 1 },u);
     });
   },
 
@@ -434,7 +423,7 @@ const SCREENS = {
       e.preventDefault();
       const v = i.value.trim();
       if (!v) return;
-      send({ t: 'input', text: v });
+      send({ t: 'input', text: v },u);
       const d = document.createElement('div');
       d.textContent = '› ' + v;
       hist.prepend(d);
@@ -447,32 +436,39 @@ const SCREENS = {
     box.innerHTML = `<div class="dword">${esc(u.title || 'Lukis')}: <b>${esc(u.word || '')}</b></div>
       <canvas id="pad" width="1000" height="750"></canvas>
       <div class="tools"><div class="pal">${PALETTE.map((c, i) =>
-        `<button class="sw ${i === 0 ? 'on' : ''}" data-c="${c}" style="background:${c}"></button>`).join('')}</div>
+        `<button class="sw ${i === 0 ? 'on' : ''}" aria-label="Warna ${i+1}" data-c="${c}" style="background:${c}"></button>`).join('')}</div>
       <div class="sizes">${[6, 14, 32].map((w, i) =>
-        `<button class="sz ${i === 0 ? 'on' : ''}" data-w="${w}"><i style="width:${6 + w / 2}px;height:${6 + w / 2}px"></i></button>`).join('')}
-        <button class="sz" id="bClr">🗑️</button></div></div>
+        `<button class="sz ${i === 0 ? 'on' : ''}" aria-label="${w}px" data-w="${w}"><i style="width:${6 + w / 2}px;height:${6 + w / 2}px"></i></button>`).join('')}
+        <button class="sz" id="bClr">Padam</button></div></div>
       <div class="muted" style="font-size:13px">Jangan tulis huruf! 😉</div>`;
     const cv = document.getElementById('pad'), ctx = cv.getContext('2d');
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 1000, 750);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     let col = PALETTE[0], w = 6, last = null, buf = [];
-    const flush = () => { if (buf.length) { send({ t: 'input', d: buf }); buf = []; } };
+    const flush = () => {
+      while (buf.length) send({ t:'input', d:buf.splice(0,400) },u);
+    };
     const iv = setInterval(flush, 40);
-    S.cleanup = () => { clearInterval(iv); flush(); };
+    S.cleanup = () => { clearInterval(iv); buf = []; };
     const pos = e => {
       const r = cv.getBoundingClientRect();
-      return [Math.round((e.clientX - r.left) / r.width * 1000), Math.round((e.clientY - r.top) / r.height * 750)];
+      return [Math.min(1000,Math.max(0,Math.round((e.clientX - r.left) / r.width * 1000))), Math.min(750,Math.max(0,Math.round((e.clientY - r.top) / r.height * 750)))];
     };
-    cv.addEventListener('pointerdown', e => {
-      e.preventDefault();
-      cv.setPointerCapture(e.pointerId);
+    // The wire format is a single pen. Ignore additional fingers on the canvas.
+    Touch.bind(cv, e => {
+      if (last) return;
       const [x, y] = pos(e);
       ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = w;
       ctx.beginPath(); ctx.arc(x, y, w / 2, 0, Math.PI * 2); ctx.fill();
       last = [x, y];
       buf.push(['b', x, y, col, w]);
+      return {move: movePen, end: cancelled => {
+        last = null;
+        if (cancelled) buf = [];
+        else flush();
+      }};
     });
-    cv.addEventListener('pointermove', e => {
+    function movePen(e) {
       if (!last) return;
       e.preventDefault();
       const [x, y] = pos(e);
@@ -480,10 +476,7 @@ const SCREENS = {
       ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(x, y); ctx.stroke();
       last = [x, y];
       buf.push(['m', x, y]);
-    });
-    const end = () => { last = null; };
-    cv.addEventListener('pointerup', end);
-    cv.addEventListener('pointercancel', end);
+    }
     box.querySelectorAll('.sw').forEach(b => b.addEventListener('click', () => {
       col = b.dataset.c;
       box.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b));
@@ -493,6 +486,7 @@ const SCREENS = {
       box.querySelectorAll('.sz[data-w]').forEach(x => x.classList.toggle('on', x === b));
     }));
     document.getElementById('bClr').addEventListener('click', () => {
+      Touch.release();
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 1000, 750);
       buf.push(['c']);
       flush();
@@ -505,7 +499,7 @@ const SCREENS = {
       <div class="big">${esc(u.score)} markah</div><div>${esc(u.text || '')}</div>
       ${u.lobbyBtn ? '<button class="btn" id="bLobby">🏠 Kembali ke lobi</button>' : ''}</div>`;
     const b = document.getElementById('bLobby');
-    if (b) b.addEventListener('click', () => send({ t: 'lobby' }));
+    if (b) b.addEventListener('click', () => send({ t: 'lobby' },u));
   },
 };
 
@@ -531,4 +525,5 @@ function startController() {
   renderSetup();
   CtrlNative.startDiscovery();
 }
+Smart.init();
 startController();
