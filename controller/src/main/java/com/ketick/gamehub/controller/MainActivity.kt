@@ -3,6 +3,8 @@ package com.ketick.gamehub.controller
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
@@ -161,9 +163,12 @@ class MainActivity : Activity() {
     }
 
     /** Panggil fungsi JS dengan argumen string (selamat di-escape). */
-    private fun js(fn: String, vararg args: String) {
+    private fun js(fn: String, vararg args: String, generation: Int? = null) {
         val a = args.joinToString(",") { JSONObject.quote(it) }
-        main.post { web.evaluateJavascript("window.$fn&&window.$fn($a)", null) }
+        main.post {
+            if (generation != null && generation != connGen) return@post
+            web.evaluateJavascript("window.$fn&&window.$fn($a)", null)
+        }
     }
 
     // ---------- Cari TV (NSD / mDNS) ----------
@@ -286,25 +291,25 @@ class MainActivity : Activity() {
         val gen = ++connGen
         ws?.close(1000, null)
         ws = null
-        js("onConnState", "connecting")
+        js("onConnState", "connecting", generation = gen)
         val req = try {
             val literal = lanHost(host, port)
             val url = okhttp3.HttpUrl.Builder().scheme("http").host(literal).port(port).build()
             Request.Builder().url(url).build()
         } catch (e: Exception) {
             diagnostics.fault("connect")
-            js("onConnState", "error", "URL tidak sah")
+            js("onConnState", "error", "URL tidak sah", generation = gen)
             return
         }
         ws = http.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
-                if (gen == connGen) js("onConnState", "open")
+                if (gen == connGen) js("onConnState", "open", generation = gen)
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
                 if (gen == connGen) {
                     if (text.length > 65536 || text.toByteArray(Charsets.UTF_8).size > 65536) webSocket.close(1009, "message too large")
-                    else js("onTvMessage", text)
+                    else js("onTvMessage", text, generation = gen)
                 }
             }
 
@@ -314,16 +319,16 @@ class MainActivity : Activity() {
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 if (gen == connGen) {
-                    ws = null
-                    js("onConnState", "closed", if (reason == "replaced") reason else "")
+                    main.post { if (gen == connGen) ws = null }
+                    js("onConnState", "closed", if (reason == "replaced") reason else "", generation = gen)
                 }
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 if (gen == connGen) {
-                    ws = null
+                    main.post { if (gen == connGen) ws = null }
                     diagnostics.fault("transport")
-                    js("onConnState", "error", "")
+                    js("onConnState", "error", "", generation = gen)
                 }
             }
         })
@@ -333,7 +338,7 @@ class MainActivity : Activity() {
         connGen++
         ws?.close(1000, "bye")
         ws = null
-        js("onConnState", "closed", "user")
+        js("onConnState", "closed", "user", generation = connGen)
     }
 
     // ---------- Jambatan JS ----------
@@ -365,9 +370,21 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun capabilities(): String {
+            val sensors = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+            val motor = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            return JSONObject()
+                .put("gyro", sensors?.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null)
+                .put("accel", sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null)
+                .put("motor", motor?.hasVibrator() == true)
+                .toString()
+        }
+
+        @JavascriptInterface
         fun vibrate(ms: Int) {
             val v = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
-            val d = ms.coerceIn(1, 1000).toLong()
+            val d = pulseDuration(ms, prefs.getString("p_haptic", null)?.toIntOrNull() ?: 2)
+            if (d == 0L || !v.hasVibrator()) return
             if (Build.VERSION.SDK_INT >= 26) {
                 v.vibrate(VibrationEffect.createOneShot(d, VibrationEffect.DEFAULT_AMPLITUDE))
             } else {
@@ -400,6 +417,16 @@ class MainActivity : Activity() {
         web.evaluateJavascript("(window.ctrlBack&&window.ctrlBack())?'1':'0'") { r ->
             if (r != "\"1\"") finish()
         }
+    }
+
+    override fun onPause() {
+        web.evaluateJavascript("window.controllerPause?.(true)", null)
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        web.evaluateJavascript("window.controllerPause?.(false)", null)
     }
 
     override fun onDestroy() {

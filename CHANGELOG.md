@@ -1,7 +1,12 @@
 # Changelog — KetickGameHub
 Rekod retrospektif 2026-12-21 daripada sejarah pembangunan, commit, PR dan CI. Versi -dev ialah debug development, bukan production release. [Progress](PROGRESS.md) · [Technical debt](TECHNICAL_DEBT.md).
 
-## 0.2.6-dev — Fasa 7 Premium TV Launcher (dalam semakan)
+## 0.2.7-dev — Fasa 8 Smart Controller (dalam semakan)
+- versionCode 9 untuk TV dan Controller. [Galeri Chromium](docs/phase8-controller.md) untuk pairing, tetapan, pad host, enam Classic dan penyambungan semula dalam potret dan landskap.
+- Pelepasan input apabila skrin bertukar, sambungan putus atau aplikasi dijeda. RTT daripada ping/pong v2. Tiada arahan baharu atau perubahan pemarkahan TV.
+- Pilihan tempoh getaran Android, pengesanan sensor, kepekaan, penentukuran AR dan kawalan sentuhan. CI menambah ujian pointer, sensor simulasi, haptik JVM dan integrasi controller.
+
+## 0.2.6-dev — Fasa 7 Premium TV Launcher (merged PR #10)
 - versionCode 8. [Home, Game Library, Game Details, Party Play dan Settings](docs/phase7-launcher.md) dengan navigasi D-pad, pemulihan fokus dan bunyi tempatan.
 - Status pelayan dan alamat LAN dinamik, roster lapan controller, ikon host serta PIN sesi. Tiada perubahan protokol v2 atau skrip Classic.
 - Regression screenshot untuk lima paparan pada tiga resolusi dalam CI.

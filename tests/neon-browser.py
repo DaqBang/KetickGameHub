@@ -72,8 +72,8 @@ with sync_playwright() as driver:
     capture(phone, 'pairing')
     phone.fill('#pin','123456')
     phone.click('.tv')
-    phone.wait_for_selector('.covers')
-    assert phone.locator('.covers button').count() == 6
+    phone.wait_for_selector('.tabs')
+    assert phone.locator('.tabs button').count() == 6
     capture(phone, 'host')
     tv.click('nav [data-page="team"]')
     assert 'Azlan' in tv.locator('#roster').inner_text()
@@ -92,10 +92,11 @@ with sync_playwright() as driver:
     from launcher import check_launcher
     check_launcher(tv)
     phone.click('[data-id="buzz"]')
+    phone.click('.spotlight button')
     phone.wait_for_selector('.buzzer')
     assert tv.evaluate('Hub.game.id') == 'buzz'
     assert tv.evaluate('window.hubBack()')
-    phone.wait_for_selector('.covers')
+    phone.wait_for_selector('.tabs')
     assert tv.evaluate("document.activeElement.dataset.key") == 'play'
     guest.click('#bQuit')
     tv.wait_for_function("document.querySelector('#playerCount').textContent === '7 / 8 controllers'")

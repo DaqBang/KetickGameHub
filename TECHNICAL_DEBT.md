@@ -2,7 +2,11 @@
 Audit 2026-12-21, main `424505a9c9e66fca7125da9675d328b4447117d7`. [Masterplan](MASTERPLAN.md) · [Progress](PROGRESS.md).
 Status: OPEN = belum ditutup; PARTIAL = mitigasi ada, bukti/risiko masih tertunggak. Keutamaan ialah triage projek, bukan skor CVSS. Semua item RB ialah release blocker; merge pembangunan bukan pelepasan blocker. Sasaran fasa di bawah ialah cadangan penjadualan, bukan kelulusan kerja.
 
-## Fasa 7 · Premium TV Launcher
+## Fasa 8 · Smart Controller
+
+PARTIAL — [Simulasi Chromium](docs/phase8-controller.md) menguji input, pertukaran orientasi dan sambungan semula. Pengesanan sensor Android tidak menjamin aliran orientasi WebView. Apabila pemilik bersedia, uji kebenaran kamera, ketepatan paksi dan drift ketika berputar, getaran pada beberapa jenis motor, multi-touch sebenar, gangguan aplikasi dan LAN pada telefon. Semak juga kebolehbacaan pada paparan kecil dan penggunaan kuasa. Semua ujian peranti ditangguh untuk merge pembangunan. Validasi fizikal, signing produksi dan hardening keselamatan kekal syarat komersial.
+
+## Fasa 7 · Premium TV Launcher (merged PR #10)
 
 [Regression Chromium](docs/phase7-launcher.md) menguji layout dan fokus. Perbandingan berskala mungkin tidak mengesan perubahan teks kecil. Status LAN berdasarkan alamat IPv4 dan port pelayan. Semak pertukaran Wi-Fi, multicast, VPN, remote sebenar, overscan dan kos render 4K apabila pemilik bersedia. Signing produksi, validasi fizikal dan keselamatan akhir kekal gate komersial.
 

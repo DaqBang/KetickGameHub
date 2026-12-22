@@ -70,6 +70,6 @@ Anggaran asal 12–24 minggu ialah anggaran kasar, bukan deadline.
 
 ## Keputusan pemilik
 
-[Fasa 4](docs/phase4-multiplayer.md) merged melalui PR #7. [Fasa 5](docs/phase5-qa.md) diluluskan termasuk stress lapan pemain, diagnostik, pemantauan, lint, CI dan [rollback](docs/backup-rollback.md). Fasa 5 merged melalui PR #8. [Fasa 6 Ketick Neon](docs/phase6-neon.md) diluluskan untuk sistem reka bentuk. Fasa 6 merged PR #9. [Premium TV Launcher Fasa 7](docs/phase7-launcher.md) diluluskan dengan lima paparan, D-pad dan regression visual. Smart Controller Fasa 8 belum dimulakan.
+[Fasa 4](docs/phase4-multiplayer.md) merged melalui PR #7. [Fasa 5](docs/phase5-qa.md) diluluskan termasuk stress lapan pemain, diagnostik, pemantauan, lint, CI dan [rollback](docs/backup-rollback.md). Fasa 5 merged melalui PR #8. [Fasa 6 Ketick Neon](docs/phase6-neon.md) diluluskan untuk sistem reka bentuk. Fasa 6 merged PR #9. [Premium TV Launcher Fasa 7](docs/phase7-launcher.md) diluluskan dengan lima paparan, D-pad dan regression visual. Fasa 7 merged PR #10. [Smart Controller Fasa 8](docs/phase8-controller.md) diluluskan dan dalam semakan untuk 0.2.7-dev. Skop meliputi enam susun atur, input serentak, maklum balas haptik dan penentukuran AR. QR Instant Join Fasa 9 dan Motion Engine Fasa 12 belum dimulakan.
 
 Ujian peranti fizikal ditangguh sehingga pemilik bersedia dan bukan syarat merge pembangunan. Validasi fizikal dan keselamatan produksi kekal wajib sebelum keluaran komersial. Audit lesen pihak ketiga kekal cadangan Fasa 20.

@@ -5,7 +5,7 @@
  * Tiada ARCore: giroskop (deviceorientation) bagi arah pandangan, tinggi phone dianggap tetap,
  * jadi karpet kekal di tempat yang sama dalam bilik bila phone dipusing.
  *
- * Kereta jalan sendiri; tekan & tahan butang ◀ ▶ untuk belok. Kutip ⭐, elak 🚧.
+ * Kereta jalan sendiri; tekan & tahan butang ❮ ❯ untuk belok. Kutip ⭐, elak 🚧.
  * TV hantar { screen:'carar', phase:'ready'|'go'|'end', round, rounds, ... }.
  *   ready: { secs, title, text }   go: { seed, cones:[[x,y]], dur }   end: { title, text }
  * Phone balas { t:'input', star:1 } setiap bintang, dan { t:'input', p:[x,y,a] } ~6 kali sesaat (peta mini TV).
@@ -67,7 +67,7 @@
         <div class="ar-hud"><span id="crRound"></span><span id="crStars"></span><span id="crTime"></span></div>
         <div class="ar-note hidden" id="crNote"></div>
         <div class="ar-msg" id="crMsg"></div>
-        <div class="cr-btns"><button class="cr-btn" data-d="-1">◀</button><button class="cr-btn" data-d="1">▶</button></div></div>`;
+        <div class="cr-btns"><button class="cr-btn" data-d="-1">❮</button><button class="cr-btn" data-d="1">❯</button></div></div>`;
       this.video = box.querySelector('video');
       this.cv = box.querySelector('canvas');
       this.ctx = this.cv.getContext('2d');
@@ -76,6 +76,7 @@
       this.hud = { round: box.querySelector('#crRound'), stars: box.querySelector('#crStars'), time: box.querySelector('#crTime') };
       this.phase = 'none';
       this.gyro = false;
+      this.aim = new AimCalibration();
       this.dir = null; this.up = [0, 1];
       this.anchor = null;           // { yaw, dist } tempat karpet dalam bilik
       this.car = { x: 0, y: -MAT * 0.35, a: 0, spin: 0 };
@@ -90,11 +91,11 @@
       this.sentAt = 0;
       const loop = now => {
         if (this.dead) return;
-        this.frame(now);
+        if (!Touch.paused) this.frame(now);
         this.raf = requestAnimationFrame(loop);
       };
       this.raf = requestAnimationFrame(loop);
-      this.noGyroT = setTimeout(() => { if (!this.gyro) this.note('Tiada giroskop: karpet dipapar dari sudut tetap.'); }, 2000);
+      this.noGyroT = setTimeout(() => { if (!this.gyro) this.note('Mod sentuhan · Karpet dipapar dari sudut tetap.'); }, 2000);
     }
 
     note(t) { this.noteEl.textContent = t; this.noteEl.classList.toggle('hidden', !t); }
@@ -119,7 +120,8 @@
 
     startSensors() {
       this.onOri = e => {
-        if (e.alpha == null || e.beta == null) return;
+        if (Smart.manual || Touch.paused || !AimCalibration.valid(e)) return;
+        this.lastMotion = performance.now();
         const a = e.alpha * D2R, b = e.beta * D2R, g = (e.gamma || 0) * D2R;
         const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
         // Arah kamera belakang dalam rangka bumi (x=Timur, y=Utara, z=Atas), sama macam ar.js.
@@ -132,7 +134,12 @@
           for (let i = 0; i < 3; i++) this.dir[i] /= n;
           this.up[0] += (u[0] - this.up[0]) * k; this.up[1] += (u[1] - this.up[1]) * k;
         }
-        if (!this.gyro) { this.gyro = true; this.note(''); }
+        if (!this.gyro) {
+          this.gyro = true;
+          this.center.textContent = 'Gerakan · Pusat';
+          this.note('');
+          this.placeAnchor();
+        }
       };
       window.addEventListener('deviceorientation', this.onOri);
     }
@@ -144,29 +151,32 @@
         const pitch = Math.asin(clamp(z, -1, 1));
         // Bila pandang hampir tegak ke bawah, yaw tak stabil: kekalkan yang lama.
         if (Math.hypot(x, y) > 0.12 || this.lastYaw == null) this.lastYaw = Math.atan2(x, y);
-        return { yaw: this.lastYaw, pitch, roll: Math.atan2(this.up[0], this.up[1]) };
+        return { ...this.aim.sample(this.lastYaw,pitch,Smart.gain), roll: Math.atan2(this.up[0], this.up[1]) - (screen.orientation?.angle || 0) * D2R };
       }
       return { yaw: 0, pitch: -48 * D2R, roll: 0 };
     }
 
     bindButtons() {
+      const surface = this.box.querySelector('.ar');
+      surface.insertAdjacentHTML('beforeend', `<button class="pill recenter">Sentuh · Pusat</button>`);
+      this.center = surface.querySelector('.recenter');
+      this.center.onclick = () => {
+        if (this.gyro) {
+          const [x,y,z] = this.dir;
+          this.aim.center(Math.atan2(x,y), Math.asin(clamp(z,-1,1)) + 48 * D2R / Smart.gain, 0);
+        }
+        this.placeAnchor();
+        vib(20);
+      };
       this.box.querySelectorAll('.cr-btn').forEach(b => {
-        const d = +b.dataset.d;
-        b.addEventListener('pointerdown', e => {
-          e.preventDefault();
+        Touch.button(b, e => {
           AU.init();
           if (this.video.paused && this.stream) this.video.play().catch(() => {});
-          try { b.setPointerCapture(e.pointerId); } catch (err) { /* abaikan */ }
-          this.turn.set(e.pointerId, d);
-          b.classList.add('on');
+          this.turn.set(e.pointerId, +b.dataset.d);
           vib(15);
-        });
-        const up = e => { this.turn.delete(e.pointerId); b.classList.remove('on'); };
-        b.addEventListener('pointerup', up);
-        b.addEventListener('pointercancel', up);
+        }, e => this.turn.delete(e.pointerId));
       });
-      this.onTap = () => { AU.init(); if (this.video.paused && this.stream) this.video.play().catch(() => {}); };
-      this.cv.addEventListener('pointerdown', this.onTap);
+      this.cv.addEventListener('pointerdown', () => AU.init());
     }
 
     /** Letak karpet di tempat phone sedang pandang (lantai), dalam 0.7–2.2 m. */
@@ -183,7 +193,7 @@
         this.readyEnd = performance.now() + (u.secs || 3) * 1000;
         this.stars = []; this.cones = [];
         this.readyHtml = `<div class="t">${esc(u.title || 'Bersedia')}</div><div>${esc(u.text || '')}</div>
-          <div class="tip">📱 Halakan kamera ke <b>lantai</b> depan kau.<br>🚗 Kereta jalan sendiri.<br>◀ ▶ Tekan untuk belok.<br>⭐ Kutip bintang, elak 🚧!</div>`;
+          <div class="tip">📱 Halakan kamera ke <b>lantai</b> depan kau.<br>🚗 Kereta jalan sendiri.<br>❮ ❯ Tekan untuk belok.<br>⭐ Kutip bintang, elak 🚧!</div>`;
         this.msg(this.readyHtml + '<div class="cd">…</div>');
       } else if (u.phase === 'go') {
         if (this.phase === 'go' && this.round === u.round) return;
@@ -259,9 +269,15 @@
     }
 
     frame(now) {
+      if (this.gyro && (Smart.manual || now - this.lastMotion > 2000)) {
+        this.gyro = false;
+        this.center.textContent = 'Sentuh · Pusat';
+        this.aim = new AimCalibration();
+        this.placeAnchor();
+      }
       const dt = Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
-      const cv = this.cv, dpr = window.devicePixelRatio || 1;
+      const cv = this.cv, dpr = Neon.prefs.lite ? 1 : Math.min(2, window.devicePixelRatio || 1);
       const W = cv.clientWidth, H = cv.clientHeight;
       if (!W || !H) return;
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
@@ -298,7 +314,7 @@
       const cp = Math.cos(v.pitch), sp = Math.sin(v.pitch), cy = Math.cos(v.yaw), sy = Math.sin(v.yaw);
       const f = [cp * sy, cp * cy, sp], r = [cy, -sy, 0];
       const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
-      const F = (W / 2) / Math.tan(HFOV / 2);
+      const F = (Math.min(W*.60,H*.60) / 2) / Math.tan(HFOV / 2);
       // Rangka karpet: tengah, paksi depan & kanan.
       const A = this.anchor, ay = A.yaw;
       const fw = [Math.sin(ay), Math.cos(ay)], rt = [Math.cos(ay), -Math.sin(ay)];
@@ -311,7 +327,7 @@
         return [F * (wx * r[0] + wy * r[1]) / d, -F * (wx * u[0] + wy * u[1] + wz * u[2]) / d, d];
       };
       ctx.save();
-      ctx.translate(W / 2, H / 2);
+      ctx.translate(W / 2, H * (W > H ? .42 : .5));
       ctx.rotate(v.roll);
       const half = MAT / 2;
       // karpet

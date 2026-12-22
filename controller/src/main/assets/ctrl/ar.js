@@ -88,6 +88,7 @@
       this.parts = [];
       this.kills = 0;
       this.gyro = false;
+      this.aim = new AimCalibration();
       this.dir = null; this.up = [0, 1];
       this.mYaw = 0; this.mPitch = 0;
       this.lastShot = 0; this.recoil = 0; this.hurtT = 0; this.flashT = 0;
@@ -98,12 +99,12 @@
       this.last = performance.now();
       const loop = now => {
         if (this.dead) return;
-        this.frame(now);
+        if (!Touch.paused) this.frame(now);
         this.raf = requestAnimationFrame(loop);
       };
       this.raf = requestAnimationFrame(loop);
       this.noGyroT = setTimeout(() => {
-        if (!this.gyro) this.note('Tiada giroskop dikesan. Leret skrin untuk pusing, ketik untuk tembak.');
+        if (!this.gyro) this.note('Mod sentuhan. Leret skrin untuk pusing, ketik untuk tembak.');
       }, 2000);
     }
 
@@ -138,7 +139,8 @@
     // ---------- Giroskop ----------
     startSensors() {
       this.onOri = e => {
-        if (e.alpha == null || e.beta == null) return;
+        if (Smart.manual || Touch.paused || !AimCalibration.valid(e)) return;
+        this.lastMotion = performance.now();
         const a = e.alpha * D2R, b = e.beta * D2R, g = (e.gamma || 0) * D2R;
         const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
         // Arah kamera belakang (-z peranti) dalam rangka bumi (x=Timur, y=Utara, z=Atas), R = Rz(a)Rx(b)Ry(g).
@@ -152,7 +154,12 @@
           for (let i = 0; i < 3; i++) this.dir[i] /= n;
           this.up[0] += (u[0] - this.up[0]) * k; this.up[1] += (u[1] - this.up[1]) * k;
         }
-        if (!this.gyro) { this.gyro = true; this.note(''); }
+        if (!this.gyro) {
+          this.gyro = true;
+          this.box.querySelector('.stick').hidden = true;
+          this.center.textContent = 'Gerakan · Pusat';
+          this.note('');
+        }
       };
       window.addEventListener('deviceorientation', this.onOri);
     }
@@ -160,41 +167,44 @@
     view() {
       if (this.gyro && this.dir) {
         const [x, y, z] = this.dir;
-        return { yaw: Math.atan2(x, y), pitch: Math.asin(clamp(z, -1, 1)), roll: Math.atan2(this.up[0], this.up[1]) };
+        return { ...this.aim.sample(Math.atan2(x,y),Math.asin(clamp(z,-1,1)),Smart.gain), roll: Math.atan2(this.up[0], this.up[1]) - (screen.orientation?.angle || 0) * D2R };
       }
       return { yaw: this.mYaw, pitch: this.mPitch, roll: 0 };
     }
 
     // ---------- Input ----------
     bindInput() {
-      const cv = this.cv;
-      let down = null;
-      this.onDown = e => {
-        e.preventDefault();
+      const surface = this.box.querySelector('.ar');
+      surface.insertAdjacentHTML('beforeend', `<button class="pill recenter">Sentuh · Pusat</button>${Smart.stick}${Smart.action('A','Tembak','#00efbd')}`);
+      this.center = surface.querySelector('.recenter');
+      this.center.onclick = () => {
+        if (this.gyro) {
+          const [x,y,z] = this.dir;
+          this.aim.center(Math.atan2(x,y), Math.asin(clamp(z,-1,1)), this.baseYaw || 0);
+        }
+        this.mYaw = this.baseYaw || 0; this.mPitch = 0;
+        vib(20);
+      };
+      this.axis = [0,0];
+      Touch.stick(surface.querySelector('.stick'), (x,y) => { this.axis = [x,y]; });
+      Touch.button(surface.querySelector('.orb'), () => { AU.init(); this.shoot(); });
+      Touch.bind(this.cv, e => {
         AU.init();
         if (this.video.paused && this.stream) this.video.play().catch(() => {});
-        if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function' && !this.gyro) {
-          DeviceOrientationEvent.requestPermission().catch(() => {});
-        }
-        down = { x: e.clientX, y: e.clientY, moved: 0 };
-        if (this.gyro) this.shoot();
-      };
-      this.onMove = e => {
-        if (!down || this.gyro) return;
-        const dx = e.clientX - down.x, dy = e.clientY - down.y;
-        down.moved += Math.abs(dx) + Math.abs(dy);
-        down.x = e.clientX; down.y = e.clientY;
-        this.mYaw = wrap(this.mYaw - dx * 0.006);
-        this.mPitch = clamp(this.mPitch + dy * 0.006, -1.2, 1.2);
-      };
-      this.onUp = () => {
-        if (down && !this.gyro && down.moved < 12) this.shoot();
-        down = null;
-      };
-      cv.addEventListener('pointerdown', this.onDown);
-      cv.addEventListener('pointermove', this.onMove);
-      cv.addEventListener('pointerup', this.onUp);
-      cv.addEventListener('pointercancel', this.onUp);
+        if (!Smart.manual && !this.gyro) window.DeviceOrientationEvent?.requestPermission?.().catch(() => {});
+        if (this.gyro) { this.shoot(); return; }
+        let x = e.clientX, y = e.clientY, moved = 0;
+        return {
+          move: p => {
+            const dx = p.clientX-x, dy = p.clientY-y;
+            moved += Math.abs(dx)+Math.abs(dy);
+            x = p.clientX; y = p.clientY;
+            this.mYaw = wrap(this.mYaw - dx * .006 * Smart.gain);
+            this.mPitch = clamp(this.mPitch + dy * .006 * Smart.gain,-1.2,1.2);
+          },
+          end: cancelled => { if (!cancelled && moved < 12 && !this.gyro) this.shoot(); }
+        };
+      });
     }
 
     // ---------- Fasa dari TV ----------
@@ -216,7 +226,7 @@
         this.t0 = performance.now() - (u.elapsed || 0) * 1000;
         this.doneSent = false;
         this.kills = u.kills || 0;
-        const base = this.view().yaw;   // hantu disusun relatif kepada arah phone sekarang
+        const base = this.baseYaw = this.view().yaw;   // hantu disusun relatif kepada arah phone sekarang
         this.ghosts = (u.ghosts || []).map(s => {
           const k = KIND[s.k] || KIND.hantu;
           return {
@@ -240,7 +250,7 @@
       const now = performance.now();
       if (now - this.lastShot < 170) return;
       this.lastShot = now;
-      this.recoil = 1;
+      this.recoil = Neon.prefs.motion ? 0 : 1;
       this.flashT = 0.08;
       if (this.phase !== 'go') { AU.zap(); return; }
       const g = this.target;
@@ -278,10 +288,21 @@
 
     // ---------- Gelung animasi ----------
     frame(now) {
+      if (this.gyro && (Smart.manual || now - this.lastMotion > 2000)) {
+        this.gyro = false;
+        this.box.querySelector('.stick').hidden = false;
+        this.center.textContent = 'Sentuh · Pusat';
+        this.aim = new AimCalibration();
+        this.mYaw = this.baseYaw || 0; this.mPitch = 0;
+      }
       const dt = Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
       const cv = this.cv, ctx = this.ctx;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (!this.gyro) {
+        this.mYaw = wrap(this.mYaw + this.axis[0]*dt*2*Smart.gain);
+        this.mPitch = clamp(this.mPitch - this.axis[1]*dt*2*Smart.gain,-1.2,1.2);
+      }
+      const dpr = Neon.prefs.lite ? 1 : Math.min(2, window.devicePixelRatio || 1);
       const W = cv.clientWidth, H = cv.clientHeight;
       if (!W || !H) return;
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
@@ -297,7 +318,7 @@
       }
 
       const v = this.view();
-      const f = (W / 2) / Math.tan(HFOV / 2);
+      const f = (Math.min(W,H) / 2) / Math.tan(HFOV / 2);
       const cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch);
       const F = [cp * sy, cp * cy, sp], R = [cy, -sy, 0], U = [-sy * sp, -cy * sp, cp];
 
