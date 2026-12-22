@@ -43,10 +43,14 @@ const Hub = {
   _timer: null,
   _toastT: 0,
 
-  register(g) { this.registry.register(g); },
+  register(g) {
+    this.registry.register(g);
+    if (Neon.games[g.id]) g.name = 'Ketick ' + Neon.games[g.id][0];
+  },
 
   boot() {
     this.stage = $('#stage');
+    $('.brand').innerHTML = Neon.brand;
     try { Object.assign(this.info, this.network.info()); } catch (e) { /* abaikan */ }
     this.network.bind(window, ev => this.onEvent(ev));
     window.hubBack = () => this.back();
@@ -237,6 +241,7 @@ const Hub = {
     this.session.pruneOffline();
     this.session.resetScores(true);
     this.game = g;
+    $('#app').classList.remove('at-home');
     this.phase = 'game';
     this.matchId = id;
     this.checkpoint();
@@ -256,6 +261,7 @@ const Hub = {
   },
 
   results(g) {
+    $('#app').classList.remove('at-home');
     this.phase = 'over';
     const ranking = this.players.slice().sort((a, b) => b.score - a.score);
     const rankOf = p => 1 + ranking.filter(x => x.score > p.score).length;
@@ -294,6 +300,7 @@ const Hub = {
   },
 
   back() {
+    if (this.phase === 'lobby' && Lobby.page !== 'home') { Lobby.show(this); return true; }
     if (this.phase !== 'lobby') { this.backToLobby(); return true; }
     return false;
   },
@@ -342,20 +349,8 @@ const Hub = {
     this.phase = 'lobby';
     $('#gameTitle').textContent = '';
     this.stopTimer();
-    const prev = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : null;
-    this.stage.innerHTML = `<div class="lobby">
-      <h1>Jom main! 🎉</h1>
-      <div class="sub">Host pilih game di phone, atau guna remote TV.</div>
-      <div class="ggrid">${this.games.map(g => `<div class="gcard" tabindex="0" data-id="${g.id}">
-        <div class="ic">${g.icon}</div><h2>${esc(g.name)}</h2><p>${esc(g.desc)}</p>
-        <div class="mn">👥 ${g.min}–${g.max} pemain</div></div>`).join('')}</div>
-      <div class="joinbox"><div class="ic">📱</div><div>
-        Buka app <b>GameHub Controller</b> di phone (WiFi sama dengan TV). TV akan dijumpai secara auto.<br>
-        <span class="muted">Kod pairing: <b>${esc(this.info.pairingCode || "------")}</b><br>Manual: ${esc(this.info.name)} · <b>${esc(this.info.ip)}:${this.info.port}</b></span>
-      </div></div></div>`;
-    this.stage.querySelectorAll('.gcard').forEach(c => c.addEventListener('click', () => this.startGame(c.dataset.id)));
-    const f = (prev && this.stage.querySelector(`.gcard[data-id="${prev}"]`)) || this.stage.querySelector('.gcard');
-    if (f) f.focus();
+    $('#app').classList.add('at-home');
+    Lobby.show(this);
   },
 
   renderInfo() {
@@ -363,6 +358,7 @@ const Hub = {
   },
 
   renderPlayers() {
+    if (this.phase === 'lobby') Lobby.players(this);
     const h = this.host();
     let list = this.players.slice();
     const showScore = this.phase !== 'lobby';
@@ -385,19 +381,7 @@ const Hub = {
   onKey(e) {
     const k = e.key;
     if (this.phase === 'lobby') {
-      const cards = [...document.querySelectorAll('.gcard')];
-      if (!cards.length) return;
-      let i = cards.indexOf(document.activeElement);
-      const cols = 4;
-      const moves = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols };
-      if (k in moves) {
-        i = i < 0 ? 0 : Math.min(cards.length - 1, Math.max(0, i + moves[k]));
-        cards[i].focus();
-        e.preventDefault();
-      } else if (k === 'Enter' && i >= 0) {
-        cards[i].click();
-        e.preventDefault();
-      }
+      Lobby.key(this,e);
     } else if (this.phase === 'over' && (k === 'Enter' || k === ' ')) {
       this.backToLobby();
       e.preventDefault();

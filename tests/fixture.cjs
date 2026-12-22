@@ -11,7 +11,7 @@ function fixture(localStorage, start=100000){
  const ctx=new Proxy({}, {get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
  const el=()=>({innerHTML:"",textContent:"",dataset:{},children:[],classList:{add(){},remove(){},toggle(){}},addEventListener(){},focus(){},querySelector(s){return get(s)},querySelectorAll(s){return s===".q-ans > div"?[0,1,2,3].map(k=>Object.assign(el(),{dataset:{k}})):[]},getContext(){return ctx},appendChild(x){this.children.push(x)},removeChild(){this.children.shift()},get firstChild(){return this.children[0]}});
  const get=s=>{if(!nodes.has(s))nodes.set(s,el());return nodes.get(s)};
- const doc={querySelector:get,getElementById:s=>get("#"+s),createElement:el,head:el(),addEventListener(){},activeElement:null};
+ const doc={querySelectorAll:()=>[],querySelector:get,getElementById:s=>get("#"+s),createElement:el,head:el(),addEventListener(){},activeElement:null};
  const native={info:()=>JSON.stringify({ip:"test",port:8765,name:"Mock TV",pairingCode:"123456"}),randomToken:()=>String(++tok).padStart(64,"0"),send:(cid,s)=>out.push({cid,...JSON.parse(s)}),kick:cid=>kicked.push(cid),confirmPairing:cid=>paired.push(cid)};
  const add=(f,ms=0,repeat=false)=>{const n=++seq;tasks.set(n,{f,at:clock+Math.max(1,ms),repeat,ms});return n};
  const clear=n=>tasks.delete(n);

@@ -1,0 +1,71 @@
+'use strict';
+const Neon = (() => {
+  const games = {
+    quiz: ['Quiz','#bd68ff','Kuiz pantas'],
+    buzz: ['Rush','#ffb800','Uji refleks'],
+    draw: ['Draw','#24dffe','Lukis & teka'],
+    impostor: ['Impostor','#ff507e','Cari penipu'],
+    ghost: ['Ghost Hunter','#24ffcf','Tembak hantu AR'],
+    carar: ['Racing','#48aaff','Lumba kereta AR']
+  };
+  const paths = {
+    home:'M3 10 12 3l9 7v11h-6v-8H9v8H3Z',
+    pad:'M8 6h8q4 0 5 5l1 7q-1 4-6-1H8q-5 5-6 1l1-7q1-5 5-5ZM6 12h5m-2.5-2.5v5M15 12h.2M18 10h.2',
+    team:'M14 21v-2a6 5 0 0 0-12 0v2M8 4a4 4 0 1 0 .1 0M16 4a4 4 0 0 1 0 8m1 2q5 1 5 7',
+    tune:'M3 6h5m4 0h9M3 18h9m4 0h5M8 3v6m8 6v6M3 12h12m4 0h2m-6-3v6',
+    play:'M6 3 20 12 6 21Z', phone:'M6 2h12v20H6ZM11 18h2',
+    wifi:'M2 8Q12-1 22 8M5 12q7-7 14 0M8 16q4-4 8 0m-4 4h.1',
+    star:'m12 2 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z',
+    sound:'M3 9h4l6-5v16l-6-5H3ZM17 8q4 4 0 8m3-11q6 7 0 14',
+    bolt:'M14 2 4 14h7l-1 8 10-13h-7Z',
+    monitor:'M2 4h20v13H2ZM8 21h8m-4 0v-4'
+  };
+  const icon = key => `<svg aria-hidden="true" class="n-icon" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`;
+  const brand = '<span class="n-logo"><i>K</i>Ketick<span>GameHub</span></span>';
+  function card(g) {
+    const [title,color] = games[g.id];
+    return `<button class="n-card" data-id="${g.id}" style="--accent:${color}" aria-label="Ketick ${title}, ${g.min}–${g.max || 8} pemain">
+      <img alt="" src="neon/covers/${g.id}.webp"><span>${icon('team')} ${g.min}–${g.max || 8} pemain</span></button>`;
+  }
+  const labels = {mute:['sound','Senyap'],motion:['bolt','Kurang gerakan'],lite:['monitor','Mod ringan']};
+  const prefs = {};
+  let audio;
+  function tone(high = false) {
+    if (prefs.mute) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+      const o = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
+      o.frequency.value = high ? 660 : 380;
+      o.frequency.exponentialRampToValueAtTime(high ? 990 : 520,t+.08);
+      gain.gain.setValueAtTime(.045,t);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+.13);
+      o.connect(gain).connect(audio.destination);
+      o.start(); o.stop(t+.14);
+    } catch (_) { /* Audio is optional on older WebViews. */ }
+  }
+  function apply(k) {
+    if (document.documentElement) document.documentElement.classList.toggle('n-'+k,prefs[k]);
+  }
+  for (const k of Object.keys(labels)) {
+    try { prefs[k] = window.localStorage.getItem('neon-'+k) === '1'; } catch (_) { prefs[k] = false; }
+    apply(k);
+  }
+  function settings() {
+    return Object.entries(labels).map(([k,[symbol,label]]) =>
+      `<button class="n-toggle" data-pref="${k}" aria-pressed="${prefs[k]}">${icon(symbol)}${label}<i></i></button>`).join('');
+  }
+  if (document.addEventListener) document.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const k = b.dataset.pref;
+    if (k && Object.hasOwnProperty.call(labels,k)) {
+      prefs[k] = !prefs[k];
+      b.setAttribute('aria-pressed', String(prefs[k]));
+      apply(k);
+      try { window.localStorage.setItem('neon-'+k,prefs[k]?'1':'0'); } catch (_) {}
+    }
+    if (b.matches('.n-card,.n-toggle,.n-action,.n-nav,.btn,.tv')) tone(true);
+  },true);
+  return {games,brand,card,settings,icon,prefs,tone};
+})();

@@ -62,14 +62,6 @@ input { font: inherit; user-select: text; -webkit-user-select: text; }
 .choices.locked .choice { opacity: .3; }
 .choices.locked .choice.sel { opacity: 1; box-shadow: 0 0 0 4px #fff; }
 
-.menu { display: flex; flex-direction: column; gap: 10px; }
-.game-btn { display: flex; gap: 14px; align-items: center; text-align: left; background: #ffffff12; padding: 14px;
-  border-radius: 16px; }
-.game-btn .ic { font-size: 40px; }
-.game-btn .nm { font-weight: 800; font-size: 19px; }
-.game-btn .ds { font-size: 13px; opacity: .7; margin-top: 2px; }
-.game-btn.no { opacity: .4; }
-
 .buzzer { flex: 1; border-radius: 50%; aspect-ratio: 1; width: min(86vw, 60vh); align-self: center; margin: auto;
   background: var(--c); box-shadow: 0 12px 0 #0006, 0 0 60px var(--c); font-size: 34px; font-weight: 900;
   touch-action: none; transition: transform .05s; }

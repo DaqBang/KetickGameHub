@@ -21,7 +21,11 @@ for module in ("tv", "controller"):
     artifact, = metadata["elements"]
     with ZipFile(folder / artifact["outputFile"]) as apk:
         assets = Path(module, "src/main/assets")
-        for file in assets.rglob("*"):
+        # pathlib skips directory symlinks. Check the shared pack explicitly.
+        neon = assets / ("tv" if module == "tv" else "ctrl") / "neon"
+        if len(list((neon / "covers").glob("*.webp"))) != 6:
+            raise SystemExit("Expected six shared Ketick covers")
+        for file in [*assets.rglob("*"), *neon.rglob("*")]:
             if file.is_file() and file.read_bytes() != apk.read(file.relative_to(assets.parent).as_posix()):
                 raise SystemExit(f"APK differs from {file}")
     print(f"{module} {artifact['versionName']} assets verified")

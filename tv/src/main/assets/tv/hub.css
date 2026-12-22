@@ -43,23 +43,6 @@ b { font-weight: 800; }
 .muted { opacity: .65; }
 .lead { font-size: 1.5rem; max-width: 55rem; line-height: 1.4; }
 
-/* ---------- Lobi ---------- */
-.lobby h1 { font-size: 2.8rem; margin-bottom: .2rem; }
-.lobby .sub { font-size: 1.3rem; opacity: .75; margin-bottom: 1.4rem; }
-.ggrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; }
-.gcard { background: #ffffff10; border: .2rem solid transparent; border-radius: 1.4rem; padding: 1.3rem;
-  outline: none; transition: transform .15s, border-color .15s; cursor: pointer; }
-.gcard:focus, .gcard:hover { border-color: #fcc419; transform: scale(1.04); background: #ffffff1c; }
-.gcard .ic { font-size: 3.4rem; }
-.gcard h2 { font-size: 1.6rem; margin: .4rem 0; }
-.gcard p { font-size: 1rem; opacity: .75; line-height: 1.35; min-height: 4rem; }
-.gcard .mn { font-size: .95rem; margin-top: .6rem; opacity: .6; }
-.joinbox { margin-top: 1.8rem; display: flex; gap: 1.5rem; align-items: center; background: #ffffff0a;
-  border-radius: 1.2rem; padding: 1.2rem 1.5rem; font-size: 1.2rem; line-height: 1.5; }
-.joinbox .ic { font-size: 3rem; }
-.joinbox b { color: #fcc419; }
-
-/* ---------- Keputusan akhir ---------- */
 .final h1 { font-size: 3.4rem; }
 .rank { display: flex; flex-direction: column; gap: .7rem; width: 48rem; }
 .rank div { display: flex; align-items: center; gap: 1.2rem; padding: .8rem 1.4rem; border-radius: 1rem;

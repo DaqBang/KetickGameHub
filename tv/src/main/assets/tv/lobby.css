@@ -1,0 +1,66 @@
+#app.at-home{display:block}
+.at-home #topbar,.at-home #sidebar{display:none}
+.at-home #stage{padding:0;height:100%;font-size:1rem}
+.console{height:100%;display:grid;grid-template-columns:14rem 1fr;grid-template-rows:10% 1fr 13%;padding:0 3rem 2rem 2rem;column-gap:2rem;position:relative;isolation:isolate;background:linear-gradient(116deg,transparent 21%,#7c3aed2b 21.2%,transparent 28%)}
+.console:before,.console:after{content:'';position:absolute;z-index:-1;pointer-events:none;width:75%;height:75%;border-radius:50%;border-bottom:.16rem solid #ac44ff;box-shadow:0 1rem 2rem #6600ff66,inset 0 -1rem 2rem #8012ff4d;transform:rotate(26deg);left:-23%;bottom:3%}
+.console:after{transform:rotate(-28deg);left:51%;border-color:#04ddff;box-shadow:0 .5rem 2rem #006effa6,inset 0 -.5rem 2rem #004cff60}
+.console header,.console footer,.console nav,.console .content{min-height:0;min-width:0}
+.console header,.console footer{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+.console header{z-index:2}
+.console .n-logo{font-size:1.75rem}
+.tv-label{font-weight:bold;display:flex;align-items:center;gap:1rem;text-shadow:0 1px 4px #000}
+.tv-label span{font-weight:400;color:#e0dafa}
+.tv-label svg{color:var(--cyan)}
+.console nav{display:flex;flex-direction:column;gap:1rem;padding-top:4rem}
+.console nav button{justify-content:flex-start;font-size:1.06rem;padding:1.1rem}
+.content{display:grid;grid-template-rows:50% 9% 39%;position:relative}
+.feature{position:relative;isolation:isolate}
+#featureArt{position:absolute;inset:-12% -4% -16% 19%;background-size:cover;background-position:50% 59%;z-index:-1;mask-image:linear-gradient(to right,transparent,#000 35%),linear-gradient(transparent,#000 22%,#000 75%,transparent);mask-composite:intersect;-webkit-mask-image:linear-gradient(to right,transparent,#000 35%),linear-gradient(transparent,#000 22%,#000 75%,transparent);-webkit-mask-composite:source-in}
+.feature-copy{position:relative;display:flex;flex-direction:column;align-items:flex-start;height:100%;justify-content:center;padding-left:2rem;gap:1.15vh}
+.featured{color:#ffda64;font:700 .9rem Neon;border:1px solid var(--gold);padding:.3rem .85rem;border-radius:4rem;background:#180d24;box-shadow:0 0 .8rem #ffb80052}
+.featured svg{fill:currentColor;height:1rem}
+#featureTitle{font:italic 900 min(4.65rem,8.7vh)/.91 Neon;letter-spacing:-.075em;filter:drop-shadow(0 .3rem #310765) drop-shadow(0 0 .5rem #b828ff);transform:skew(-6deg);padding-left:1rem;text-shadow:none}
+#featureTitle em{display:block;font-size:1.16em;margin-left:-1rem;background:linear-gradient(white 0%,var(--accent) 46%,var(--accent) 73%,#fff 110%);-webkit-background-clip:text;color:transparent;padding:0 .25em .12em .04em}
+#meta{display:flex;gap:.7em;align-items:center;font-weight:600;font-size:1.05rem;text-shadow:0 1px 4px #000}
+#meta b{color:var(--gold)}
+.feature .n-action{font-size:1.1rem;padding:.7em 2em;margin-top:.22em}
+.library{display:flex;align-items:center;gap:.7em;font-size:1.4rem}
+.library svg{color:#de79ff}
+.library small{font:500 .96rem system-ui;color:var(--dim);padding-left:1.2rem;border-left:1px solid var(--edge)}
+.rail{display:grid;grid-template-columns:repeat(6,1fr);gap:1.1rem;padding:.55rem 0 .7rem}
+.console footer{background:linear-gradient(115deg,#381260ed,#13132dfc 42%,#131032f7);border-radius:1.1rem;padding:0 2rem;font:700 1.13rem Neon;box-shadow:0 0 1.6rem #090622,inset 0 0 .9rem #6537bb50}
+.console footer>div{display:flex;align-items:center;gap:1rem}
+.console footer small{font:400 1rem system-ui;display:block;color:var(--dim);margin-top:.15em}
+.console footer svg{color:var(--cyan);font-size:1.6rem}
+.pin strong{display:block;color:white;font:700 1.75rem Neon;letter-spacing:.28em;background:#180d35;border-radius:.55rem;border:1px solid #ad76ff;padding:.18em .4em .18em .65em;text-shadow:0 0 .5rem #cc76ff}
+.room{grid-row:1/-1;padding:3rem 1rem}
+.room h1{font-size:2.6rem;margin-bottom:2rem}
+.preferences{display:grid;gap:1.4rem;width:35rem;font-size:1.4rem}
+#roster{display:grid;gap:1.6rem;grid-template-columns:repeat(4,1fr)}
+#roster>div{display:grid;place-items:center;padding:1rem;border-color:var(--accent);font:700 1.3rem Neon;overflow-wrap:anywhere;min-width:0;box-shadow:inset 0 -1rem 3rem #6618aa55}
+#roster p{grid-column:1/-1;font-size:1.5rem}
+#roster strong{font-size:4rem}
+#roster small{color:var(--gold);margin-top:.5rem}
+#topbar{background:var(--surface)}
+#sidebar{background:#09092180}
+#timer{border:1px solid var(--cyan)}
+@media(min-aspect-ratio:19/10){.console{font-size:1.8vh}.feature-copy{gap:.5vh}.rail{padding:0 5vw}.feature .n-action{padding:.5em 1em}}
+@media(max-aspect-ratio:3/2){.content{grid-template-rows:41% 8% 48%}.rail{grid-template-columns:repeat(3,1fr)}.n-card img{object-position:50% 12%}}
+.room:has(.room-banner){padding-top:1rem}
+.room-banner{height:21vh;padding:3vh 2rem;position:relative;isolation:isolate}
+.room-banner:after{content:'';position:absolute;inset:0 -1rem 0 15%;background:url(neon/covers/quiz.webp) center 51% /cover;z-index:-1;-webkit-mask-image:radial-gradient(ellipse 63% 65% at 62% 53%,black 42%,transparent 84%)}
+.room-banner .featured{display:inline-block;margin-bottom:.8rem}
+#roster{gap:1rem;grid-auto-rows:23vh}
+#roster .n-panel{border-radius:1.2rem;box-shadow:inset 0 0 2rem #7313ad77,0 0 .7rem var(--accent);padding:.6rem}
+#roster .vacant{display:flex;flex-direction:column;gap:.7em;justify-content:center;align-items:center;border:1px dashed #9f7ce8aa;border-radius:1.2rem;background:#100b2b90;color:#b7acd7}
+#roster .vacant svg{font-size:2em}
+#featureArt[data-game=ghost] + .feature-copy em{font-size:.92em}
+#featureArt[data-game=impostor] + .feature-copy em{font-size:1.04em}
+#featureArt[data-game=quiz],#featureArt[data-game=draw]{background-position:center 54%}
+.console nav .n-nav:focus,.console footer button:focus{outline-color:white;transform:scale(1.045)}
+.n-lite .console:before,.n-lite .console:after{display:none}
+@media(max-aspect-ratio:3/2){.rail .n-card{font-size:1.25rem}.rail .n-card img{object-position:50% 9%}}
+.at-home + #toast{bottom:19vh;transform:translate(-50%,50vh);pointer-events:none}
+.at-home + #toast.show{transform:translate(-50%,0)}
+#roster .n-panel{font-size:1.12rem}
+#roster .n-panel strong{font-size:min(4rem,7vh)}

@@ -24,7 +24,7 @@ Game Party (fasa 1):
 2. Buka tab **Actions** → **Build APKs**. Ia berjalan sendiri pada setiap push, atau tekan *Run workflow*.
 3. Muat turun artifact `gamehub-apks`. Di dalamnya ada `GameHub-TV.apk` dan `GameHub-Controller.apk`.
 
-Gunakan pasangan APK debug 0.2.4-dev daripada run CI yang sama. Jangan guna signing key lama. Lihat [Multiplayer v2](docs/phase4-multiplayer.md).
+Gunakan pasangan APK debug 0.2.5-dev daripada run CI yang sama. Jangan guna signing key lama. Lihat [Multiplayer v2](docs/phase4-multiplayer.md).
 
 ## Pasang
 
@@ -104,3 +104,7 @@ Hub.register({
 API `Hub`: `online()`, `ui(target, obj)`, `addScore(p, n)`, `timer(sec, onEnd, onTick)`, `after(ms, fn)`, `toast()`, `toastTo(p, text)`, `vibrate(p, ms)`, `endGame()`, `stage` (elemen DOM untuk paparan TV).
 
 Soalan kuiz, perkataan lukisan dan perkataan penipu ada dalam `games/data.js`.
+
+## Ketick Neon
+
+Lihat [komponen interaktif dan tangkapan skrin](docs/phase6-neon.md). Kekalkan symlink Git semasa checkout agar TV, Controller dan studio menggunakan aset yang sama. Buka `/showcase/` pada pelayan ujian browser di atas.
