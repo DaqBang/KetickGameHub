@@ -4,8 +4,10 @@ import org.java_websocket.drafts.Draft_6455
 import org.java_websocket.extensions.IExtension
 import org.java_websocket.protocols.Protocol
 import java.nio.ByteBuffer
-import android.os.Handler
-import android.os.Looper
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
+import org.java_websocket.drafts.Draft
+import org.java_websocket.exceptions.InvalidDataException
 import org.java_websocket.WebSocket
 import org.java_websocket.handshake.ClientHandshake
 import org.java_websocket.server.WebSocketServer
@@ -17,7 +19,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * Server WebSocket dalam TV. Setiap phone = satu sambungan dengan id (cid).
  * Semua logik game ada dalam JavaScript (assets/tv); kelas ini cuma hantar mesej.
  */
-class GameServer(port: Int, private val listener: Listener) :
+class GameServer(port: Int, private val deadlines: ScheduledExecutorService,
+                 private val origin: () -> String?, private val listener: Listener) :
     WebSocketServer(InetSocketAddress(port), listOf(Draft_6455(emptyList<IExtension>(), listOf(Protocol("")), 32768))) {
 
     interface Listener {
@@ -34,7 +37,7 @@ class GameServer(port: Int, private val listener: Listener) :
     private val budgets = ConcurrentHashMap<WebSocket, RateBudget>()
     private val globalBudget = RateBudget(400.0, 800.0)
     private val paired = java.util.Collections.newSetFromMap(ConcurrentHashMap<Int, Boolean>())
-    private val deadlines = Handler(Looper.getMainLooper())
+
 
     init {
         isReuseAddr = true
@@ -45,8 +48,16 @@ class GameServer(port: Int, private val listener: Listener) :
         listener.onStarted(port)
     }
 
+    override fun onWebsocketHandshakeReceivedAsServer(conn: WebSocket, draft: Draft, request: ClientHandshake):
+        org.java_websocket.handshake.ServerHandshakeBuilder {
+        val source = if (request.hasFieldValue("Origin")) request.getFieldValue("Origin") else null
+        if (!JoinPolicy.allowed(request.resourceDescriptor, source, request.getFieldValue("Host"), origin(), port))
+            throw InvalidDataException(1008, "connection refused")
+        return super.onWebsocketHandshakeReceivedAsServer(conn, draft, request)
+    }
+
     @Synchronized override fun onOpen(conn: WebSocket, handshake: ClientHandshake) {
-        if (handshake.hasFieldValue("Origin") || ids.size >= 16) {
+        if (ids.size >= 16) {
             conn.close(1008, "connection refused")
             return
         }
@@ -55,9 +66,9 @@ class GameServer(port: Int, private val listener: Listener) :
         ids[conn] = id
         conns[id] = conn
         listener.onOpen(id)
-        deadlines.postDelayed({
+        deadlines.schedule({
             if (ids[conn] == id && !paired.contains(id)) conn.close(1008, "pairing timeout")
-        }, 10_000L)
+        }, 10L, TimeUnit.SECONDS)
     }
 
     override fun onClose(conn: WebSocket, code: Int, reason: String?, remote: Boolean) {

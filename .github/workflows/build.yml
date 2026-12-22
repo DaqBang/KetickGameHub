@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
@@ -33,14 +33,27 @@ jobs:
       - name: Multiplayer stress, malformed input and AR scoring
         run: node --test tests/quality.test.cjs tests/controller.test.cjs
 
-      - name: Ketick Neon browser regression
+      - name: Prepare Playwright and local WebSocket client
         run: |
           python3 -m venv "$RUNNER_TEMP/neon"
-          "$RUNNER_TEMP/neon/bin/pip" install playwright==1.52.0 Pillow==11.3.0
+          "$RUNNER_TEMP/neon/bin/pip" install playwright==1.52.0 Pillow==11.3.0 websockets==15.0.1
+
+      - name: Install WebKit for LAN controller integration
+        run: |
+          "$RUNNER_TEMP/neon/bin/python" -m playwright install --with-deps webkit > "$RUNNER_TEMP/webkit.log" 2>&1 || {
+            tail -15 "$RUNNER_TEMP/webkit.log" | sed 's/^/::error::/'
+            exit 1
+          }
+
+      - name: Ketick Neon browser regression
+        run: |
           "$RUNNER_TEMP/neon/bin/python" tests/neon-browser.py
           "$RUNNER_TEMP/neon/bin/python" tests/controller-browser.py
 
-      - name: Android unit tests, lint and both debug APKs
+      - name: Android tests, live QR join in Chromium and WebKit, lint and APKs
+        env:
+          KETICK_PYTHON: ${{ runner.temp }}/neon/bin/python
+          KETICK_WEBKIT: "1"
         run: gradle testDebugUnitTest lintDebug :tv:assembleDebug :controller:assembleDebug --no-daemon --stacktrace
 
       - name: Check native test counts, lint and APK contents

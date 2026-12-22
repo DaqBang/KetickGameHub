@@ -84,8 +84,10 @@
       this.turn = new Map();        // pointerId -> arah
       this.fx = [];
       this.dead = false;
-      this.startCamera();
-      this.startSensors();
+      if (!controllerIO.browser) {
+        this.startCamera();
+        this.startSensors();
+      } else this.note('Mod sentuhan · Kamera dan gerakan hanya dalam APK Android.');
       this.bindButtons();
       this.last = performance.now();
       this.sentAt = 0;
@@ -192,7 +194,9 @@
         this.phase = 'ready';
         this.readyEnd = performance.now() + (u.secs || 3) * 1000;
         this.stars = []; this.cones = [];
-        this.readyHtml = `<div class="t">${esc(u.title || 'Bersedia')}</div><div>${esc(u.text || '')}</div>
+        this.readyHtml = controllerIO.browser
+          ? `<div class="t">${esc(u.title || 'Bersedia')}</div><div>Sentuhan · Kereta bergerak sendiri. Tahan ❮ atau ❯ untuk membelok. Kutip bintang dan elak kon.</div>`
+          : `<div class="t">${esc(u.title || 'Bersedia')}</div><div>${esc(u.text || '')}</div>
           <div class="tip">📱 Halakan kamera ke <b>lantai</b> depan kau.<br>🚗 Kereta jalan sendiri.<br>❮ ❯ Tekan untuk belok.<br>⭐ Kutip bintang, elak 🚧!</div>`;
         this.msg(this.readyHtml + '<div class="cd">…</div>');
       } else if (u.phase === 'go') {

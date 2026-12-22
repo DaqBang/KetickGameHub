@@ -138,6 +138,7 @@ const Lobby = {
         <div class="live">${icon('pad')}<span id="playerCount"></span><i></i>${icon('wifi')}<span id="network" role="status"></span></div></header>
       <nav aria-label="Launcher">${nav.map(([key,label])=>
         `<button class="n-nav ${key===active?'active':''}" data-page="${key}">${icon(key)}${label}</button>`).join('')}</nav>
+      ${['home','team'].includes(page) ? '<aside id="instant" hidden><canvas aria-label="QR Instant Join"></canvas><b>Scan to join</b><small>Same Wi-Fi · Browser</small></aside>' : ''}
       <div class="content">${this[page](h,g)}</div>
       <footer>
         <button class="n-nav dock" data-page="team">${icon('team')}<span>Party Play<small id="connected"></small></span>${icon('next')}</button>
@@ -203,6 +204,26 @@ const Lobby = {
     const endpoint = failed ? 'Restart the TV app' : demo ? 'Same browser only' :
       !port ? 'Starting server…' : !ip || ip==='?' ? 'Connect TV to LAN' : ip+':'+port;
     $('#address').innerHTML = esc(name)+'<small>'+esc(endpoint)+'</small>';
+    $('.pin small').textContent = 'Ketick Controller';
+    const panel = $('#instant');
+    if (panel) {
+      const {joinUrl,qr} = h.info;
+      const size = Math.sqrt(qr?.length || 0);
+      panel.hidden = failed || !port || !joinUrl || !Number.isInteger(size) || size < 29 || size > 65;
+      if (!panel.hidden) {
+        const canvas = panel.querySelector('canvas');
+        canvas.width = canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0,0,size,size);
+        ctx.fillStyle = '#09090f';
+        for (let i=0;i<qr.length;i++) if (qr[i]==='1') ctx.fillRect(i%size,Math.floor(i/size),1,1);
+        $('.pin small').textContent = 'APK · '+endpoint;
+        $('#address').innerHTML = 'Join in browser<small>'+esc(joinUrl)+'</small>';
+      } else if (!demo && port && ip !== '?' && !failed) {
+        $('#address').innerHTML = 'Browser unavailable<small>'+esc(endpoint)+'</small>';
+      }
+    }
     $('.pin strong').textContent = failed || !demo && !port ? '------' : pairingCode || '------';
   },
   players(h) {

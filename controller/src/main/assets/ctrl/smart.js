@@ -3,8 +3,8 @@ const Touch = new TouchRouter();
 const Smart = {
   gain: 1, manual: false, sheet: null,
   init() {
-    this.gain = AimCalibration.sensitivity(CtrlNative.getPref('gain'));
-    this.manual = CtrlNative.getPref('manual') === '1';
+    this.gain = AimCalibration.sensitivity(controllerIO.getPref('gain'));
+    this.manual = !!controllerIO.browser || controllerIO.getPref('manual') === '1';
     if (!window.addEventListener) return;
     window.controllerPause = paused => {
       Touch.paused = paused;
@@ -31,9 +31,9 @@ const Smart = {
     this.release();
     this.close();
     let caps = {};
-    try { caps = JSON.parse(CtrlNative.capabilities()); } catch (_) { /* browser */ }
-    const status = v => v === true ? 'Ada' : v === false ? 'Tiada' : 'Tidak diketahui';
-    const level = CtrlNative.getPref('haptic') || '2';
+    try { caps = JSON.parse(controllerIO.capabilities()); } catch (_) { /* browser */ }
+    const status = v => controllerIO.browser ? "APK sahaja" : v === true ? 'Ada' : v === false ? 'Tiada' : 'Tidak diketahui';
+    const level = controllerIO.getPref('haptic') || '2';
     const sheet = document.createElement('div');
     this.sheet = sheet;
     sheet.className = 'settings-sheet';
@@ -47,25 +47,25 @@ const Smart = {
       <div class="n-panel"><h2>${Neon.icon('monitor')} Gerakan & sentuhan</h2>
         <p>Giroskop <b>${status(caps.gyro)}</b></p><p>Akselerometer <b>${status(caps.accel)}</b></p>
         <label>Kepekaan sasaran <output></output><input type="range" min="0.5" max="2" step="0.1" value="${this.gain}"></label>
-        <label>Sentuhan sahaja<input id="manualOnly" type="checkbox" ${this.manual?'checked':''}></label>
+        <label>Sentuhan sahaja<input id="manualOnly" type="checkbox" ${controllerIO.browser?'disabled':''} ${this.manual?'checked':''}></label>
         <small>Leret atau guna kayu ria untuk membidik. Tekan Pusat dalam game AR untuk menentukur.</small>
       </div></div></section>`;
     document.body.appendChild(sheet);
     sheet.querySelector('#closePrefs').onclick = () => this.close();
     const haptic = sheet.querySelector('#haptic');
     haptic.value = level;
-    haptic.onchange = () => { CtrlNative.setPref('haptic',haptic.value); vib(60); };
+    haptic.onchange = () => { controllerIO.setPref('haptic',haptic.value); vib(60); };
     const slider = sheet.querySelector('input[type=range]');
     const display = () => { sheet.querySelector('output').textContent = this.gain.toFixed(1)+'×'; };
     display();
     slider.oninput = () => {
       this.gain = AimCalibration.sensitivity(slider.value);
-      CtrlNative.setPref('gain', String(this.gain));
+      controllerIO.setPref('gain', String(this.gain));
       display();
     };
     sheet.querySelector('#manualOnly').onchange = e => {
       this.manual = e.target.checked;
-      CtrlNative.setPref('manual',this.manual?'1':'0');
+      controllerIO.setPref('manual',this.manual?'1':'0');
     };
     sheet.querySelector('#closePrefs').focus();
   },

@@ -110,3 +110,6 @@
  .pref-grid .n-panel{gap:9px;padding:12px}
  .ar-note{top:28px;padding:4px}
 }
+.web-note{color:#d7cdef;font:500 14px/1.4 system-ui}
+#joinTv{margin:6px 0}
+#joinTv:disabled{opacity:.45}

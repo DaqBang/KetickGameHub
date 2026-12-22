@@ -149,3 +149,10 @@
 .console .dock small{font-size:1.06rem}
 .console #address{max-width:100%}
 .n-lite .console .n-card:focus{outline-color:var(--cyan)}
+
+/* QR occupies the space below navigation without adding a D-pad stop. */
+.console:has(#instant:not([hidden])) nav{padding-block:1.25rem}
+#instant:not([hidden]){position:absolute;left:2rem;bottom:18.6%;width:14rem;display:grid;justify-items:center;gap:.32rem;padding:.68rem;border-radius:1.3rem;background:var(--surface);border:1px solid var(--cyan);box-shadow:0 0 1.2rem #00e5ff42}
+#instant canvas{width:min(12rem,21vh);aspect-ratio:1;image-rendering:pixelated;border-radius:.42rem}
+#instant b{font:700 1.16rem Neon;color:var(--cyan)}
+#instant small{color:var(--ice);font:600 .9rem system-ui}
