@@ -2,20 +2,19 @@
 Snapshot audit 2026-12-21. Kod main pada `424505a9c9e66fca7125da9675d328b4447117d7` (PR #5 sudah merged sebelum audit). Versi 0.2.2-dev, versionCode 4, minSdk 23, compile/target 34. Dua APK: TV dan Controller.
 [Masterplan](MASTERPLAN.md) · [Technical debt](TECHNICAL_DEBT.md) · [Changelog](CHANGELOG.md).
 
-## Fasa 4 · feature/phase-04-multiplayer-v2
+## Status pembangunan
 
-0.2.3-dev (5) dalam semakan. [Kontrak dan batas recovery](docs/phase4-multiplayer.md). Lulus simulasi Node bagi 40 assertion security, enam game (35 pusingan), 80 sambungan semula, penolakan pemain kesembilan, migration, replay, pemulihan markah dan controller bridge. CI dan APK dirujuk pada PR. Ujian peranti dan kelulusan merge masih terbuka. Fasa 5 belum bermula.
-
-## Ringkasan audit sebelum Fasa 4
-Fasa 1–3 telah dilaksanakan pada development main (3/20 = 15% mengikut bilangan fasa, bukan usaha atau release readiness). Fasa 1 diterima dalam rekod projek; Fasa 2 merged tetapi acceptance production signing belum lengkap; Fasa 3 merged, acceptance modular core lulus simulasi/CI dan checklist fizikal ditanda oleh pemilik. Maka 2/20 fasa mempunyai acceptance pembangunan berdasarkan bukti tersedia termasuk self-report, satu lagi merged dengan blocker. Fasa 4–20 belum dimulakan. Tiada kelulusan public release.
+- Fasa 4 merged melalui [PR #7](https://github.com/DaqBang/KetickGameHub/pull/7) pada 5da67c0. [PR CI](https://github.com/DaqBang/KetickGameHub/actions/runs/51072201021) dan [main CI](https://github.com/DaqBang/KetickGameHub/actions/runs/51074339114) berjaya.
+- Fasa 5, 0.2.4-dev (6) dalam semakan. [QA](docs/phase5-qa.md) dan [rollback](docs/backup-rollback.md). Lulus tempatan bagi 40 assertion security, 72 pusingan Classic, 800 reconnect tambahan, 16,000 kemas kini posisi, enam ujian JVM, lint tanpa error dan kedua-dua APK. Tujuh amaran lint tempatan masih terbuka.
+- Ujian peranti ditangguh sehingga pemilik bersedia. Merge pembangunan tidak memerlukannya. Bukti fizikal dan keselamatan produksi wajib sebelum komersial.
 
 | Fasa | Modul | Status |
 |---:|---|---|
 | 1 | Baseline & Backup | Selesai (rekod baseline) |
 | 2 | Security Hardening | Merged — acceptance/release blocker terbuka |
 | 3 | Modular Core | Merged — modular core PASS; checklist pemilik ditanda |
-| 4 | Multiplayer v2 | Belum mula |
-| 5 | Automated Testing | Belum mula |
+| 4 | Multiplayer v2 | Merged PR #7 |
+| 5 | Automated Testing | PR dalam semakan |
 | 6 | Ketick Design System | Belum mula |
 | 7 | Premium TV Launcher | Belum mula |
 | 8 | Smart Controller | Belum mula |
@@ -45,7 +44,7 @@ Fasa 1–3 telah dilaksanakan pada development main (3/20 = 15% mengikut bilanga
 | 3 | Classic Engine berfungsi | PASS: 6/6, 35 pusingan simulasi, 40 security assertions, module integration |
 | 3 | Build CI kedua-dua APK | PASS: PR dan post-merge CI, langkah test/build/upload disahkan |
 | 3 | Fizikal dan kelulusan | Pemilik menanda 10/10 checklist dalam chat (termasuk 6 game, 8 pemain, reconnect, offline, kamera/motion, D-pad dan merge). Self-report sahaja; tiada device log, model, APK hash atau tarikh ujian terperinci. PR #5 memang merged sebelum audit. |
-| 4–20 | Acceptance masing-masing | Belum mula; rujuk MASTERPLAN.md |
+| 6–20 | Acceptance masing-masing | Belum mula; rujuk MASTERPLAN.md |
 
 ## GitHub evidence (disahkan semasa audit)
 | Ref | Commit |
@@ -66,8 +65,5 @@ Metadata dan langkah upload disahkan, archive/APK bytes tidak dimuat turun atau 
 
 CI menjalankan `node tests/security.test.cjs`, `node tests/modular-core.test.cjs`, dan Gradle assembleDebug untuk kedua-dua modul. Mock DOM/native/timer tidak membuktikan kamera, sensor, LAN atau Android runtime. Tiada lint/unit Android suite penuh atau benchmark fizikal disahkan.
 
-## Preservation
+## Preservation semasa audit Fasa 3
 Tree main dan PR #5 head mempunyai 42 blob dan kandungan sama. Ketujuh-tujuh fail games (6 game + data) mempunyai hash sama seperti merge Fasa 2. Fasa 2 memang mengubah ghost.js untuk guard done; jangan dakwa semua fail sama dengan v0.2.0. Backup tidak diubah. Keystore lama tiada pada main tetapi masih dalam backup/history; jangan guna.
-
-## Next gate ketika audit asal
-Semak dan luluskan PR dokumentasi sahaja. Sahkan/rekod bukti peranti dan tutup release blockers mengikut TECHNICAL_DEBT.md. Fasa 4 hanya bermula selepas arahan eksplisit pemilik. Dokumen ini merekod keadaan kod sebelum commit dokumentasi; CI PR dokumentasi baharu perlu disemak secara berasingan.

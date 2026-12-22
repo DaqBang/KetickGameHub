@@ -33,7 +33,7 @@ class GameServer(port: Int, private val listener: Listener) :
     private val next = AtomicInteger(1)
     private val budgets = ConcurrentHashMap<WebSocket, RateBudget>()
     private val globalBudget = RateBudget(400.0, 800.0)
-    private val paired = ConcurrentHashMap.newKeySet<Int>()
+    private val paired = java.util.Collections.newSetFromMap(ConcurrentHashMap<Int, Boolean>())
     private val deadlines = Handler(Looper.getMainLooper())
 
     init {

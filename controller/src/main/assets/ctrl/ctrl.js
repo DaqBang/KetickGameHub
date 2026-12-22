@@ -1,4 +1,14 @@
 'use strict';
+// Never forward raw exceptions, messages, identifiers or credentials.
+function reportFault(code) {
+  if (window.GameHubQA) window.GameHubQA.fault(code);
+  else console.error('GameHub: ' + code);
+}
+if (window.addEventListener) {
+  window.addEventListener('error', () => reportFault('script'));
+  window.addEventListener('unhandledrejection', () => reportFault('promise'));
+}
+
 /*
  * GameHub Controller: UI phone.
  * Native (MainActivity.kt) cari TV guna NSD dan urus WebSocket. Event masuk:
@@ -73,7 +83,7 @@ function send(o) {
     Object.assign(o, { sid: S.sid, seq: ++S.seq, round: S.ui && S.ui.seq });
   }
   o.v = 2;
-  try { CtrlNative.send(JSON.stringify(o)); } catch (e) { console.error(e); }
+  try { CtrlNative.send(JSON.stringify(o)); } catch (e) { reportFault('transport'); }
 }
 function vib(ms) { try { CtrlNative.vibrate(ms); } catch (e) { /* abaikan */ } }
 let toastT = 0;
@@ -173,7 +183,7 @@ function resetLink() {
   clearInterval(S.heartbeat);
   S.sid = '';
   S.ui = S.you = S.probe = S.rtt = null;
-  S.seq = 0;
+  // Keep sequence numbers increasing across retries for v2 TVs without pong sid.
 }
 
 function leave() {
@@ -261,7 +271,7 @@ window.onTvMessage = s => {
       S.probe = { seq: S.seq + 1, at: performance.now() };
       send({ t: 'ping' });
     }, 2000);
-  } else if (m.t === 'pong' && S.probe && S.probe.seq === m.seq) {
+  } else if (m.t === 'pong' && (m.sid === undefined || m.sid === S.sid) && S.probe && S.probe.seq === m.seq) {
     S.rtt = Math.round(performance.now() - S.probe.at);
     S.probe = null;
     S.score = m.score;
@@ -273,7 +283,7 @@ window.onTvMessage = s => {
     leave();
   }
   else if (m.t === 'welcome' && S.sid && m.you && typeof m.you === 'object') { S.you = m.you; renderTop(); }
-  else if (m.t === 'ui' && S.sid && Number.isSafeInteger(m.seq) && (!S.ui || m.seq > S.ui.seq)) { try { S.score = m.score; S.ui = m; renderUi(m); } catch (e) { toast('Data game tidak sah'); } }
+  else if (m.t === 'ui' && S.sid && Number.isSafeInteger(m.seq) && (!S.ui || m.seq > S.ui.seq)) { try { S.score = m.score; S.ui = m; renderUi(m); } catch (e) { reportFault('render'); toast('Data game tidak sah'); } }
   else if (m.t === 'toast' && S.sid && typeof m.text === 'string') toast(m.text.slice(0, 200));
   else if (m.t === 'vibrate' && S.sid && Number.isFinite(m.ms)) vib(Math.max(1, Math.min(1000, m.ms)));
   else if (m.t === 'full') { toast('TV penuh (maksimum 8 pemain)'); leave(); }
