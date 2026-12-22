@@ -1,4 +1,14 @@
 'use strict';
+// Never forward raw exceptions, messages, identifiers or credentials.
+function reportFault(code) {
+  if (window.GameHubQA) window.GameHubQA.fault(code);
+  else console.error('GameHub: ' + code);
+}
+if (window.addEventListener) {
+  window.addEventListener('error', () => reportFault('script'));
+  window.addEventListener('unhandledrejection', () => reportFault('promise'));
+}
+
 // Transport adapter. Android GameServer and bridge API remain unchanged.
 /* Mod dev: bila dibuka dalam browser biasa (tiada HubNative), guna BroadcastChannel
    supaya tab controller (ctrl/index.html) boleh sambung untuk uji tanpa APK. */
@@ -22,7 +32,7 @@
 
 
 const HubNetwork = Object.freeze({
-  create(native, onError = e => console.error(e)) {
+  create(native, onError = e => reportFault('transport')) {
     return Object.freeze({
       info() { return JSON.parse(native.info()); },
       send(cid, obj) { try { native.send(cid, JSON.stringify(obj)); } catch (e) { onError(e); } },

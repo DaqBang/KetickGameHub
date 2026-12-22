@@ -65,7 +65,7 @@ const Hub = {
       const players = this.players.map(({ id, deviceId, name, emoji, color, sessionToken, score }) =>
         ({ id, deviceId, name, emoji, color, sessionToken, score }));
       store.setItem('match-v2', JSON.stringify({ at: Date.now(), game: this.matchId, players }));
-    } catch (e) { console.error(e); }
+    } catch (e) { reportFault('storage'); }
   },
 
   restore() {
@@ -83,7 +83,7 @@ const Hub = {
       this.session.seq = Math.max(...players.map(p => p.id));
       this.matchId = game;
       this.results(this.registry.get(game));
-    } catch (e) { console.error(e); }
+    } catch (e) { reportFault('storage'); }
   },
 
   // A disconnected controller may have missed a change of turn or role.
@@ -125,7 +125,7 @@ const Hub = {
       else this.ui(p, { screen: 'wait', icon: '⏳', title: this.game ? this.game.name : 'Tamat',
         text: 'Game sedang berjalan. Kau akan masuk pusingan seterusnya.' });
       if (this.phase === 'game' && this.game && this.game.onJoin) {
-        try { this.game.onJoin(p); } catch (e) { console.error(e); }
+        try { this.game.onJoin(p); } catch (e) { reportFault('game'); }
       }
     }
     this.renderPlayers();
@@ -243,14 +243,14 @@ const Hub = {
     $('#gameTitle').textContent = `${g.icon} ${g.name}`;
     this.stage.innerHTML = '';
     this.renderPlayers();
-    try { g.start(this); } catch (e) { console.error(e); this.backToLobby(); }
+    try { g.start(this); } catch (e) { reportFault('game'); this.backToLobby(); }
   },
 
   endGame() {
     if (this.phase !== 'game') return;
     const g = this.game;
     this.clearAll();
-    try { g.stop && g.stop(); } catch (e) { console.error(e); }
+    try { g.stop && g.stop(); } catch (e) { reportFault('game'); }
     this.game = null;
     this.results(g);
   },
@@ -282,7 +282,7 @@ const Hub = {
 
   backToLobby() {
     this.clearAll();
-    if (this.game) { try { this.game.stop && this.game.stop(); } catch (e) { console.error(e); } }
+    if (this.game) { try { this.game.stop && this.game.stop(); } catch (e) { reportFault('game'); } }
     this.game = null;
     this.session.pruneOffline();
     this.session.resetScores(true);
@@ -300,7 +300,7 @@ const Hub = {
 
   // ---------- Masa ----------
   after(ms, fn) {
-    const id = setTimeout(() => { this._after.delete(id); try { fn(); } catch (e) { console.error(e); } }, ms);
+    const id = setTimeout(() => { this._after.delete(id); try { fn(); } catch (e) { reportFault('timer'); } }, ms);
     this._after.add(id);
     return id;
   },
@@ -320,11 +320,11 @@ const Hub = {
         last = l;
         el.textContent = l;
         el.classList.toggle('low', l <= 5);
-        if (onTick) { try { onTick(l); } catch (e) { console.error(e); } }
+        if (onTick) { try { onTick(l); } catch (e) { reportFault('timer'); } }
       }
       if (t.left() <= 0 && this._timer === t) {
         t.stop();
-        if (onEnd) { try { onEnd(); } catch (e) { console.error(e); } }
+        if (onEnd) { try { onEnd(); } catch (e) { reportFault('timer'); } }
       }
     };
     el.classList.remove('hidden');

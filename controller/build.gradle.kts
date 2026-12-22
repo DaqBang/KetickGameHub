@@ -15,6 +15,7 @@ val releaseKeyPassword = System.getenv("KETICK_KEY_PASSWORD")
 val hasReleaseSigning = listOf(releaseStore, releaseStorePassword, releaseAlias, releaseKeyPassword).all { !it.isNullOrBlank() }
 
 android {
+    sourceSets["main"].java.srcDir("../shared/src/main/java")
     namespace = "com.ketick.gamehub.controller"
     compileSdk = 34
 
@@ -22,8 +23,8 @@ android {
         applicationId = "com.ketick.gamehub.controller"
         minSdk = 23
         targetSdk = 34
-        versionCode = 5
-        versionName = "0.2.3"
+        versionCode = 6
+        versionName = "0.2.4"
     }
 
     signingConfigs {
@@ -92,6 +93,7 @@ tasks.configureEach {
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     implementation("androidx.webkit:webkit:1.11.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }

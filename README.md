@@ -16,13 +16,15 @@ Game Party (fasa 1):
 | 👻 Tembak Hantu (AR) | 1–8 | Kamera + giroskop: pusing badan, tekan skrin untuk tembak |
 | 🚗 Lumba AR Ruang Tamu | 1–8 | Kamera ke lantai, pandu kereta kecil atas karpet maya dengan butang ◀ ▶. Kutip bintang, elak kon |
 
+[QA dan diagnostik](docs/phase5-qa.md) · [Backup dan rollback](docs/backup-rollback.md)
+
 ## Build (GitHub Actions)
 
 1. Push repo ini ke GitHub (branch `main`).
 2. Buka tab **Actions** → **Build APKs**. Ia berjalan sendiri pada setiap push, atau tekan *Run workflow*.
 3. Muat turun artifact `gamehub-apks`. Di dalamnya ada `GameHub-TV.apk` dan `GameHub-Controller.apk`.
 
-Gunakan pasangan APK debug 0.2.3-dev daripada run CI yang sama. Jangan guna signing key lama. Lihat [Multiplayer v2](docs/phase4-multiplayer.md).
+Gunakan pasangan APK debug 0.2.4-dev daripada run CI yang sama. Jangan guna signing key lama. Lihat [Multiplayer v2](docs/phase4-multiplayer.md).
 
 ## Pasang
 

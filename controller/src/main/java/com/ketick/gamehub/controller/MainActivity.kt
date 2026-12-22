@@ -16,7 +16,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
-import android.util.Log
+import com.ketick.gamehub.Diagnostics
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
@@ -44,6 +44,7 @@ const val SERVICE_TYPE = "_ketickhub._tcp."
 private const val REQ_CAMERA = 7
 
 class MainActivity : Activity() {
+    private val diagnostics = Diagnostics()
 
     private lateinit var web: WebView
     private lateinit var prefs: SharedPreferences
@@ -93,6 +94,10 @@ class MainActivity : Activity() {
         web.settings.textZoom = 100
         web.settings.mediaPlaybackRequiresUserGesture = false
         web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                if (url == "https://appassets.androidplatform.net/assets/ctrl/index.html") diagnostics.start(web)
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = true
             @Suppress("DEPRECATION")
             override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean = true
@@ -114,6 +119,7 @@ class MainActivity : Activity() {
                 main.post { if (pendingCam === request) pendingCam = null }
             }
         }
+        diagnostics.attach(web)
         web.addJavascriptInterface(Bridge(), "CtrlNative")
         setContentView(web)
         web.loadUrl("https://appassets.androidplatform.net/assets/ctrl/index.html")
@@ -206,7 +212,8 @@ class MainActivity : Activity() {
             nsd.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, l)
         } catch (e: Exception) {
             discovery = null
-            js("onDiscoveryError", e.message ?: "?")
+            diagnostics.fault("discovery")
+            js("onDiscoveryError", "?")
         }
     }
 
@@ -254,7 +261,7 @@ class MainActivity : Activity() {
             })
         } catch (e: Exception) {
             resolving = false
-            Log.e("GameHub", "resolve", e)
+            diagnostics.fault("discovery")
         }
     }
 
@@ -281,16 +288,12 @@ class MainActivity : Activity() {
         ws = null
         js("onConnState", "connecting")
         val req = try {
-            // Literal local address only; no URL injection or remote redirects.
-            val literal = host.removePrefix("[").removeSuffix("]")
-            require(port in 1..65535 && (literal.matches(Regex("[0-9.]+")) || (literal.contains(':') && literal.matches(Regex("[0-9a-fA-F:.]+")))))
-            val address = InetAddress.getByName(literal)
-            val ula = address is Inet6Address && (address.address[0].toInt() and 0xfe) == 0xfc
-            require(address.isSiteLocalAddress || address.isLinkLocalAddress || ula) { "Alamat LAN diperlukan" }
+            val literal = lanHost(host, port)
             val url = okhttp3.HttpUrl.Builder().scheme("http").host(literal).port(port).build()
             Request.Builder().url(url).build()
         } catch (e: Exception) {
-            js("onConnState", "error", e.message ?: "URL tidak sah")
+            diagnostics.fault("connect")
+            js("onConnState", "error", "URL tidak sah")
             return
         }
         ws = http.newWebSocket(req, object : WebSocketListener() {
@@ -312,14 +315,15 @@ class MainActivity : Activity() {
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 if (gen == connGen) {
                     ws = null
-                    js("onConnState", "closed", reason)
+                    js("onConnState", "closed", if (reason == "replaced") reason else "")
                 }
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 if (gen == connGen) {
                     ws = null
-                    js("onConnState", "error", t.message ?: "")
+                    diagnostics.fault("transport")
+                    js("onConnState", "error", "")
                 }
             }
         })

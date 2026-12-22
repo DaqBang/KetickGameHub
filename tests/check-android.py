@@ -1,0 +1,27 @@
+"""Reject empty native suites, missing lint reports and stale APK assets in CI."""
+from pathlib import Path
+from xml.etree import ElementTree
+from zipfile import ZipFile
+import json
+
+for module in ("tv", "controller"):
+    build = Path(module, "build")
+    results = build / "test-results/testDebugUnitTest"
+    suites = [ElementTree.parse(p).getroot() for p in results.glob("TEST-*.xml")]
+    tests = sum(int(s.attrib["tests"]) for s in suites)
+    if not tests or any(int(s.attrib[k]) for s in suites for k in ("errors", "failures", "skipped")):
+        raise SystemExit(f"{module} requires passing native tests with no skips")
+    lint = ElementTree.parse(build / "reports/lint-results-debug.xml")
+    issues = [issue.attrib["severity"] for issue in lint.findall("issue")]
+    if {"Error", "Fatal"}.intersection(issues):
+        raise SystemExit(f"{module} lint errors")
+    print(f"{module} passed {tests} native tests, lint warnings {issues.count('Warning')}")
+    folder = build / "outputs/apk/debug"
+    metadata = json.loads((folder / "output-metadata.json").read_text())
+    artifact, = metadata["elements"]
+    with ZipFile(folder / artifact["outputFile"]) as apk:
+        assets = Path(module, "src/main/assets")
+        for file in assets.rglob("*"):
+            if file.is_file() and file.read_bytes() != apk.read(file.relative_to(assets.parent).as_posix()):
+                raise SystemExit(f"APK differs from {file}")
+    print(f"{module} {artifact['versionName']} assets verified")

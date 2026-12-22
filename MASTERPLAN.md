@@ -68,5 +68,8 @@ Backup branch [backup/v0.2.0-baseline](https://github.com/DaqBang/KetickGameHub/
 Satu fasa pada satu masa; rekod acceptance, changelog, CI, APK dan release blockers. Merge hanya selepas kelulusan pemilik. Merge pembangunan tidak bermakna production-ready. Sebarang pengecualian gate mesti direkodkan, bukan dipadam.
 Anggaran asal 12–24 minggu ialah anggaran kasar, bukan deadline.
 
-## Cadangan tambahan (belum diluluskan)
-Fasa 4 yang diluluskan termasuk [recovery, penyegerakan, anti-replay, latency dan protocol v2](docs/phase4-multiplayer.md). Centralized error handler kekal cadangan. Fasa 5: stress test 8 pemain, crash diagnostics, CPU/RAM/FPS, device matrix, backup/rollback. Fasa 20: third-party license audit. Cadangan ini tidak mengubah acceptance criteria asal; lihat technical debt untuk risiko dan cadangan penutupan.
+## Keputusan pemilik
+
+[Fasa 4](docs/phase4-multiplayer.md) merged melalui PR #7. [Fasa 5](docs/phase5-qa.md) diluluskan termasuk stress lapan pemain, diagnostik, pemantauan, lint, CI dan [rollback](docs/backup-rollback.md). Fasa 6 belum diluluskan.
+
+Ujian peranti fizikal ditangguh sehingga pemilik bersedia dan bukan syarat merge pembangunan. Validasi fizikal dan keselamatan produksi kekal wajib sebelum keluaran komersial. Audit lesen pihak ketiga kekal cadangan Fasa 20.

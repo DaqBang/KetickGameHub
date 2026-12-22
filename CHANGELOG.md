@@ -1,7 +1,12 @@
 # Changelog — KetickGameHub
 Rekod retrospektif 2026-12-21 daripada sejarah pembangunan, commit, PR dan CI. Versi -dev ialah debug development, bukan production release. [Progress](PROGRESS.md) · [Technical debt](TECHNICAL_DEBT.md).
 
-## 0.2.3-dev — Fasa 4 Multiplayer v2 (dalam semakan)
+## 0.2.4-dev — Fasa 5 QA (dalam semakan)
+- versionCode 6, suite tiga dan lapan pemain, stress, malformed input, AR, native JUnit, lint, semakan aset APK dan artifact android-qa.
+- Diagnostik beredaksi, CPU/PSS, kadar callback frame dan RTT. Panduan backup dan rollback.
+- Betulkan pong lapuk selepas reconnect dan keserasian set pairing untuk API 23. Tiada perubahan game TV.
+
+## 0.2.3-dev — Fasa 4 Multiplayer v2 (merged PR #7, 5da67c0)
 - Kedua-dua APK versionCode 5. [Protokol v2](docs/phase4-multiplayer.md) memerlukan kemas kini TV dan Controller serentak.
 - Reconnect, migration host, snapshot peribadi, pemulihan markah selepas restart, semakan urutan dan RTT. Enam fail game TV dan data dikekalkan.
 - Regression Node meliputi lapan pemain, pertukaran socket, replay, peranan dan restart.

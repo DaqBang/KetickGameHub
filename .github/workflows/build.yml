@@ -30,8 +30,24 @@ jobs:
           node tests/security.test.cjs
           node tests/modular-core.test.cjs
 
-      - name: Build TV + Controller
-        run: gradle :tv:assembleDebug :controller:assembleDebug --no-daemon --stacktrace
+      - name: Multiplayer stress, malformed input and AR scoring
+        run: node --test tests/quality.test.cjs
+
+      - name: Android unit tests, lint and both debug APKs
+        run: gradle testDebugUnitTest lintDebug :tv:assembleDebug :controller:assembleDebug --no-daemon --stacktrace
+
+      - name: Check native test counts, lint and APK contents
+        run: python3 tests/check-android.py
+
+      - name: Publish test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-qa
+          path: |
+            */build/test-results/testDebugUnitTest/*.xml
+            */build/reports/lint-results-debug.*
+          if-no-files-found: warn
 
       - name: Rename APKs
         run: |
@@ -43,3 +59,4 @@ jobs:
         with:
           name: gamehub-apks
           path: out/*.apk
+          if-no-files-found: error

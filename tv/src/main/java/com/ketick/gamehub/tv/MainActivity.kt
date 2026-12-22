@@ -10,7 +10,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.util.Log
+import com.ketick.gamehub.Diagnostics
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -29,6 +29,7 @@ const val SERVICE_TYPE = "_ketickhub._tcp."
 const val DEFAULT_PORT = 8765
 
 class MainActivity : Activity() {
+    private val diagnostics = Diagnostics()
 
     private lateinit var web: WebView
     private var server: GameServer? = null
@@ -78,11 +79,13 @@ class MainActivity : Activity() {
             }
             override fun onPageFinished(view: WebView?, url: String?) {
                 if (url != "https://appassets.androidplatform.net/assets/tv/index.html") return
+                diagnostics.start(web)
                 pageReady = true
                 queue.forEach { deliver(it) }
                 queue.clear()
             }
         }
+        diagnostics.attach(web)
         web.addJavascriptInterface(Bridge(), "HubNative")
         setContentView(web)
         web.loadUrl("https://appassets.androidplatform.net/assets/tv/index.html")
@@ -120,7 +123,7 @@ class MainActivity : Activity() {
             override fun onClose(cid: Int) = emit(JSONObject().put("t", "close").put("cid", cid))
 
             override fun onFailed(e: Exception) {
-                Log.e("GameHub", "server error", e)
+                diagnostics.fault("server")
                 runOnUiThread {
                     // Port 8765 sibuk? Cuba port rawak.
                     if (serverPort == 0 && port != 0) startServer(0)
@@ -142,11 +145,10 @@ class MainActivity : Activity() {
         }
         val l = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(s: NsdServiceInfo) {
-                Log.i("GameHub", "NSD registered as ${s.serviceName}")
             }
 
             override fun onRegistrationFailed(s: NsdServiceInfo, code: Int) {
-                Log.e("GameHub", "NSD register failed $code")
+                diagnostics.fault("discovery")
             }
 
             override fun onServiceUnregistered(s: NsdServiceInfo) {}
@@ -156,7 +158,7 @@ class MainActivity : Activity() {
         try {
             nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, l)
         } catch (e: Exception) {
-            Log.e("GameHub", "NSD", e)
+            diagnostics.fault("discovery")
         }
     }
 
