@@ -14,12 +14,17 @@ class SessionManager {
     this.kick = kick;
   }
   online() { return this.players.filter(p => p.online); }
-  host() { return this.players.find(p => p.online) || null; }
+  host() {
+    if (!this.leader || !this.leader.online) this.leader = this.online()[0] || null;
+    return this.leader;
+  }
   player(cid) { return this.byCid.get(cid); }
   join(cid, m, phase, code) {
     this.phase = phase;
     const auth = HubSecurity.authorize(this, cid, m, code);
     if (auth !== 'new' && auth !== 'resume') return { status: auth };
+    const sid = this.randomToken();
+    if (!HubSecurity.token(sid)) return { status: 'tokenError' };
     const name = String(m.name || '').trim().slice(0, 14) || 'Pemain';
     const emoji = HubSecurity.emoji(m.emoji);
     const deviceId = String(m.deviceId || ('cid-' + cid));
@@ -42,6 +47,7 @@ class SessionManager {
       };
       this.players.push(p);
     }
+    Object.assign(p, { sid, received: 0 });
     this.byCid.set(cid, p);
     return { status: auth, player: p };
   }
@@ -52,6 +58,7 @@ class SessionManager {
     p.online = false;
     p.cid = null;
     if (phase === 'lobby') this.players = this.players.filter(x => x !== p);
+    this.host();
     return p;
   }
   pruneOffline() { this.players = this.players.filter(p => p.online); }

@@ -2,7 +2,11 @@
 Snapshot audit 2026-12-21. Kod main pada `424505a9c9e66fca7125da9675d328b4447117d7` (PR #5 sudah merged sebelum audit). Versi 0.2.2-dev, versionCode 4, minSdk 23, compile/target 34. Dua APK: TV dan Controller.
 [Masterplan](MASTERPLAN.md) · [Technical debt](TECHNICAL_DEBT.md) · [Changelog](CHANGELOG.md).
 
-## Ringkasan
+## Fasa 4 · feature/phase-04-multiplayer-v2
+
+0.2.3-dev (5) dalam semakan. [Kontrak dan batas recovery](docs/phase4-multiplayer.md). Lulus simulasi Node bagi 40 assertion security, enam game (35 pusingan), 80 sambungan semula, penolakan pemain kesembilan, migration, replay, pemulihan markah dan controller bridge. CI dan APK dirujuk pada PR. Ujian peranti dan kelulusan merge masih terbuka. Fasa 5 belum bermula.
+
+## Ringkasan audit sebelum Fasa 4
 Fasa 1–3 telah dilaksanakan pada development main (3/20 = 15% mengikut bilangan fasa, bukan usaha atau release readiness). Fasa 1 diterima dalam rekod projek; Fasa 2 merged tetapi acceptance production signing belum lengkap; Fasa 3 merged, acceptance modular core lulus simulasi/CI dan checklist fizikal ditanda oleh pemilik. Maka 2/20 fasa mempunyai acceptance pembangunan berdasarkan bukti tersedia termasuk self-report, satu lagi merged dengan blocker. Fasa 4–20 belum dimulakan. Tiada kelulusan public release.
 
 | Fasa | Modul | Status |
@@ -65,5 +69,5 @@ CI menjalankan `node tests/security.test.cjs`, `node tests/modular-core.test.cjs
 ## Preservation
 Tree main dan PR #5 head mempunyai 42 blob dan kandungan sama. Ketujuh-tujuh fail games (6 game + data) mempunyai hash sama seperti merge Fasa 2. Fasa 2 memang mengubah ghost.js untuk guard done; jangan dakwa semua fail sama dengan v0.2.0. Backup tidak diubah. Keystore lama tiada pada main tetapi masih dalam backup/history; jangan guna.
 
-## Next gate
+## Next gate ketika audit asal
 Semak dan luluskan PR dokumentasi sahaja. Sahkan/rekod bukti peranti dan tutup release blockers mengikut TECHNICAL_DEBT.md. Fasa 4 hanya bermula selepas arahan eksplisit pemilik. Dokumen ini merekod keadaan kod sebelum commit dokumentasi; CI PR dokumentasi baharu perlu disemak secara berasingan.

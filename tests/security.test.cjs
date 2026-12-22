@@ -4,7 +4,7 @@ const S = require('../tv/src/main/assets/tv/security.js');
 let count = 0;
 const eq = (a,b) => { assert.equal(a,b); count++; };
 const hub = (phase='lobby') => ({phase,players:[],byCid:new Map(),online(){return this.players.filter(p=>p.online)}});
-const hello = (deviceId='p1',extra={}) => ({t:'hello',deviceId,name:'Pemain',emoji:'🙂',pin:'123456',...extra});
+const hello = (deviceId='p1',extra={}) => ({v:2,t:'hello',deviceId,name:'Pemain',emoji:'🙂',pin:'123456',...extra});
 const token='a'.repeat(64);
 eq(S.authorize(hub(),1,hello(),'123456'),'new');
 eq(S.authorize(hub(),1,hello('p1',{pin:'000000'}),'123456'),'denied');

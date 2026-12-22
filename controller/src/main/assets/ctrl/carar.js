@@ -194,7 +194,13 @@
         this.cones = (u.cones || []).map(c => ({ x: +c[0] || 0, y: +c[1] || 0 }));
         this.batch = 0; this.got = 0;
         this.car = { x: 0, y: -MAT * 0.35, a: 0, spin: 0 };
+        if (u.car) {
+          this.got = u.car.stars;
+          this.batch = Math.floor(this.got / BATCH);
+          Object.assign(this.car, { x: u.car.x, y: u.car.y, a: u.car.a });
+        }
         this.newBatch();
+        this.stars.slice(0, this.got % BATCH).forEach(star => { star.got = true; });
         this.t0 = performance.now();
         this.dur = u.dur || 45;
         this.msg('');

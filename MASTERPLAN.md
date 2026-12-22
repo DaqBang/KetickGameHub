@@ -69,4 +69,4 @@ Satu fasa pada satu masa; rekod acceptance, changelog, CI, APK dan release block
 Anggaran asal 12–24 minggu ialah anggaran kasar, bukan deadline.
 
 ## Cadangan tambahan (belum diluluskan)
-Fasa 4: centralized error handler, recovery selepas restart, latency monitor, protocol version compatibility. Fasa 5: stress test 8 pemain, crash diagnostics, CPU/RAM/FPS, device matrix, backup/rollback. Fasa 20: third-party license audit. Cadangan ini tidak mengubah acceptance criteria asal; lihat technical debt untuk risiko dan cadangan penutupan.
+Fasa 4 yang diluluskan termasuk [recovery, penyegerakan, anti-replay, latency dan protocol v2](docs/phase4-multiplayer.md). Centralized error handler kekal cadangan. Fasa 5: stress test 8 pemain, crash diagnostics, CPU/RAM/FPS, device matrix, backup/rollback. Fasa 20: third-party license audit. Cadangan ini tidak mengubah acceptance criteria asal; lihat technical debt untuk risiko dan cadangan penutupan.
