@@ -131,7 +131,7 @@ console.log('Eight-player role, answer and ghost reconnect PASS');
 // Connect the shipped controller script to the TV fixture through mocked native bridges.
 {
   const tv=fixture(), prefs=new Map(), sent=[];
-  const code=fs.readFileSync(__dirname+'/../shared/neon/neon.js','utf8')+'\n'+['input','smart','ctrl'].map(file=>fs.readFileSync(__dirname+'/../controller/src/main/assets/ctrl/'+file+'.js','utf8')).join('\n');
+  const code=fs.readFileSync(__dirname+'/../shared/neon/neon.js','utf8')+'\n'+['native','input','smart','ctrl'].map(file=>fs.readFileSync(__dirname+'/../controller/src/main/assets/ctrl/'+file+'.js','utf8')).join('\n');
   const element={style:{setProperty(){}},classList:{toggle(){},add(){},remove(){}},
     addEventListener(){},querySelectorAll:()=>[],querySelector:()=>element};
   const document={getElementById:()=>element,querySelector:()=>element};

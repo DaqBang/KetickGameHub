@@ -38,9 +38,21 @@ class MainActivity : Activity() {
     private val monitor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
     private var lastInfo = ""
 
-    private fun serverInfo() = JSONObject()
-        .put("t", "info").put("ip", localIp()).put("port", serverPort)
-        .put("name", tvName).put("pairingCode", pairingCode).put("failed", failed)
+    @Volatile private var join: JoinServer? = null
+    @Volatile private var lanIp = "?"
+    private var lastUrl: String? = null
+    private var matrix = ""
+
+    @Synchronized private fun serverInfo(): JSONObject {
+        val origin = join?.origin
+        if (lastUrl != origin) {
+            matrix = origin?.let { JoinPolicy.matrix(it) } ?: ""
+            lastUrl = origin
+        }
+        return JSONObject().put("joinUrl", origin ?: "").put("qr", matrix)
+            .put("t", "info").put("ip", lanIp).put("port", serverPort)
+            .put("name", tvName).put("pairingCode", pairingCode).put("failed", failed)
+    }
 
     private var pageReady = false
     private val queue = ArrayList<String>()
@@ -105,9 +117,19 @@ class MainActivity : Activity() {
             acquire()
         }
 
+        monitor.execute {
+            try {
+                val service = JoinServer({ lanIp }, { serverPort }) { path ->
+                    assets.open(path).use { it.readBytes() }
+                }
+                join = service
+                if (monitor.isShutdown) service.close() else service.start()
+            } catch (_: java.io.IOException) { diagnostics.fault("server") }
+        }
         startServer(DEFAULT_PORT)
         // Observe LAN address changes off the UI thread, including Wi-Fi without internet.
         monitor.scheduleWithFixedDelay({
+            lanIp = localIp()
             val info = serverInfo()
             val encoded = info.toString()
             if (encoded != lastInfo) {
@@ -120,7 +142,7 @@ class MainActivity : Activity() {
     // ---------- Server ----------
 
     private fun startServer(port: Int) {
-        val s = GameServer(port, object : GameServer.Listener {
+        val s = GameServer(port, monitor, { join?.origin }, object : GameServer.Listener {
             override fun onStarted(port: Int) {
                 runOnUiThread {
                     if (isDestroyed) return@runOnUiThread
@@ -223,10 +245,14 @@ class MainActivity : Activity() {
     private fun localIp(): String {
         try {
             val ifs = NetworkInterface.getNetworkInterfaces() ?: return "?"
-            for (ni in Collections.list(ifs)) {
+            // Prefer Wi-Fi/Ethernet over tunnels and cellular interfaces.
+            val interfaces = Collections.list(ifs).sortedBy {
+                if (it.name.startsWith("wlan") || it.name.startsWith("eth")) 0 else 1
+            }
+            for (ni in interfaces) {
                 if (!ni.isUp || ni.isLoopback) continue
                 for (a in Collections.list(ni.inetAddresses)) {
-                    if (a is Inet4Address && !a.isLoopbackAddress) {
+                    if (a is Inet4Address && !a.isLoopbackAddress && !a.isLinkLocalAddress) {
                         return a.hostAddress ?: continue
                     }
                 }
@@ -248,6 +274,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         monitor.shutdownNow()
+        join?.close()
         nsdListener?.let {
             try {
                 (getSystemService(Context.NSD_SERVICE) as NsdManager).unregisterService(it)

@@ -2,7 +2,11 @@
 Audit 2026-12-21, main `424505a9c9e66fca7125da9675d328b4447117d7`. [Masterplan](MASTERPLAN.md) · [Progress](PROGRESS.md).
 Status: OPEN = belum ditutup; PARTIAL = mitigasi ada, bukti/risiko masih tertunggak. Keutamaan ialah triage projek, bukan skor CVSS. Semua item RB ialah release blocker; merge pembangunan bukan pelepasan blocker. Sasaran fasa di bawah ialah cadangan penjadualan, bukan kelulusan kerja.
 
-## Fasa 8 · Smart Controller
+## Fasa 9 · QR Instant Join
+
+PARTIAL — [Ujian browser melalui pelayan JVM](docs/phase9-join.md) tidak membuktikan keserasian Android atau iPhone fizikal. Uji QR pada jarak TV sebenar, akses LAN Safari, perubahan IP, VPN, Wi-Fi tetamu, tidur dan sambung semula apabila pemilik bersedia. LAN memerlukan IPv4 yang boleh dicapai dan komunikasi antara klien. Semakan Host dan Origin tidak melindungi daripada pengintip LAN atau penukaran respons HTTP. RB-02 kekal terbuka untuk HTTP dan WebSocket.
+
+## Fasa 8 · Smart Controller (merged PR #11)
 
 PARTIAL — [Simulasi Chromium](docs/phase8-controller.md) menguji input, pertukaran orientasi dan sambungan semula. Pengesanan sensor Android tidak menjamin aliran orientasi WebView. Apabila pemilik bersedia, uji kebenaran kamera, ketepatan paksi dan drift ketika berputar, getaran pada beberapa jenis motor, multi-touch sebenar, gangguan aplikasi dan LAN pada telefon. Semak juga kebolehbacaan pada paparan kecil dan penggunaan kuasa. Semua ujian peranti ditangguh untuk merge pembangunan. Validasi fizikal, signing produksi dan hardening keselamatan kekal syarat komersial.
 
@@ -46,7 +50,7 @@ Fasa 4 merged PR #7. Jadual audit di bawah merekod keadaan sebelum Fasa 4. TD-05
 | TD-06 | Tinggi | CI Node regression ada, tetapi Android unit/lint, real network stress, fuzz, 8-player soak dan device matrix belum lengkap. | Fasa 5 |
 | TD-07 | Sederhana | CPU/RAM/FPS, p95 latency, 2h soak dan reconnect target belum dibenchmark. | Fasa 5 |
 | TD-08 | Tinggi | Backup branch disahkan; independent offline backup dan rollback drill belum ada bukti. | Fasa 5 |
-| TD-09 | Sederhana | Browser mock BroadcastChannel bukan cross-device QR pairing; secure-context camera/sensor constraints. | Fasa 9 |
+| TD-09 | Sederhana | PARTIAL · QR LAN berfungsi dalam simulasi. Browser hanya sentuhan. Ujian peranti sebenar dan pengangkutan selamat masih terbuka. | Fasa 9 |
 | TD-10 | Sederhana | docs/phase2-security.md ringkasan awal masih menyebut tiada idle unauth timeout, tetapi follow-up dan GameServer sudah ada 10s timeout. | Dokumentasi susulan |
 | TD-11 | Sederhana | Kotlin core/Compose/Godot/SDK ialah seni bina sasaran; Fasa 3 hanya TV JS modular facade. | Mengikut masterplan |
 | TD-12 | Sederhana | Dependency/security scanning dan branch protection policy belum disahkan; jangan anggap enforced. | Fasa 5/20 |

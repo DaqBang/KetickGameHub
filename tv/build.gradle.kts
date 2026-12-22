@@ -23,8 +23,8 @@ android {
         applicationId = "com.ketick.gamehub.tv"
         minSdk = 23
         targetSdk = 34
-        versionCode = 9
-        versionName = "0.2.7"
+        versionCode = 10
+        versionName = "0.2.8"
     }
 
     signingConfigs {
@@ -93,7 +93,19 @@ tasks.configureEach {
 }
 
 dependencies {
+    implementation("com.google.zxing:core:3.5.3")
     testImplementation("junit:junit:4.13.2")
     implementation("androidx.webkit:webkit:1.11.0")
     implementation("org.java-websocket:Java-WebSocket:1.5.6")
 }
+
+// Package the shared touch UI without the APK entry point or development transport.
+val browserAssets = tasks.register<Sync>("browserAssets") {
+    into(layout.buildDirectory.dir("generated/joinAssets"))
+    from("../controller/src/main/assets/ctrl") {
+        include("input.js", "smart.js", "ctrl.js", "ar.js", "carar.js", "ctrl.css", "mobile.css", "smart.css")
+        into("join")
+    }
+}
+android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/joinAssets"))
+tasks.named("preBuild") { dependsOn(browserAssets) }

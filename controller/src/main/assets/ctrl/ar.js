@@ -93,8 +93,10 @@
       this.mYaw = 0; this.mPitch = 0;
       this.lastShot = 0; this.recoil = 0; this.hurtT = 0; this.flashT = 0;
       this.dead = false;
-      this.startCamera();
-      this.startSensors();
+      if (!controllerIO.browser) {
+        this.startCamera();
+        this.startSensors();
+      } else this.note('Mod sentuhan · Kamera dan gerakan hanya dalam APK Android.');
       this.bindInput();
       this.last = performance.now();
       const loop = now => {

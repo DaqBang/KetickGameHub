@@ -84,8 +84,10 @@
       this.turn = new Map();        // pointerId -> arah
       this.fx = [];
       this.dead = false;
-      this.startCamera();
-      this.startSensors();
+      if (!controllerIO.browser) {
+        this.startCamera();
+        this.startSensors();
+      } else this.note('Mod sentuhan · Kamera dan gerakan hanya dalam APK Android.');
       this.bindButtons();
       this.last = performance.now();
       this.sentAt = 0;

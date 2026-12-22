@@ -1,7 +1,12 @@
 # Changelog — KetickGameHub
 Rekod retrospektif 2026-12-21 daripada sejarah pembangunan, commit, PR dan CI. Versi -dev ialah debug development, bukan production release. [Progress](PROGRESS.md) · [Technical debt](TECHNICAL_DEBT.md).
 
-## 0.2.7-dev — Fasa 8 Smart Controller (dalam semakan)
+## 0.2.8-dev — Fasa 9 QR Instant Join (dalam semakan)
+- versionCode 10. QR ZXing dan URL manual di Home dan Party Play. TV menyajikan [controller browser](docs/phase9-join.md) dengan aset tempatan dan PIN sedia ada.
+- Protokol v2, token sesi dan had lapan pemain dikongsi. Quiz, Rush, Draw dan Impostor menggunakan sentuhan. Ghost Hunter dan Racing menggunakan mod sentuhan tanpa kamera atau sensor dalam browser.
+- Allowlist HTTP, semakan Host dan Origin, CSP, ujian QR dan integrasi browser dengan pelayan sebenar. HTTP dan WS masih cleartext.
+
+## 0.2.7-dev — Fasa 8 Smart Controller (merged PR #11)
 - versionCode 9 untuk TV dan Controller. [Galeri Chromium](docs/phase8-controller.md) untuk pairing, tetapan, pad host, enam Classic dan penyambungan semula dalam potret dan landskap.
 - Pelepasan input apabila skrin bertukar, sambungan putus atau aplikasi dijeda. RTT daripada ping/pong v2. Tiada arahan baharu atau perubahan pemarkahan TV.
 - Pilihan tempoh getaran Android, pengesanan sensor, kepekaan, penentukuran AR dan kawalan sentuhan. CI menambah ujian pointer, sensor simulasi, haptik JVM dan integrasi controller.

@@ -21,6 +21,13 @@ for module in ("tv", "controller"):
     artifact, = metadata["elements"]
     with ZipFile(folder / artifact["outputFile"]) as apk:
         assets = Path(module, "src/main/assets")
+        if module == 'tv':
+            shared = Path('controller/src/main/assets/ctrl')
+            for name in ('input.js','smart.js','ctrl.js','ar.js','carar.js','ctrl.css','mobile.css','smart.css'):
+                if apk.read('assets/join/'+name) != (shared/name).read_bytes():
+                    raise SystemExit(f"Stale browser asset {name}")
+            if "assets/join/native.js" in apk.namelist():
+                raise SystemExit("Unexpected native transport in join bundle")
         # pathlib skips directory symlinks. Check the shared pack explicitly.
         neon = assets / ("tv" if module == "tv" else "ctrl") / "neon"
         if len(list((neon / "covers").glob("*.webp"))) != 6:
