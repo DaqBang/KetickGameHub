@@ -2,6 +2,10 @@
 Audit 2026-12-21, main `424505a9c9e66fca7125da9675d328b4447117d7`. [Masterplan](MASTERPLAN.md) · [Progress](PROGRESS.md).
 Status: OPEN = belum ditutup; PARTIAL = mitigasi ada, bukti/risiko masih tertunggak. Keutamaan ialah triage projek, bukan skor CVSS. Semua item RB ialah release blocker; merge pembangunan bukan pelepasan blocker. Sasaran fasa di bawah ialah cadangan penjadualan, bukan kelulusan kerja.
 
+## Perubahan Fasa 4
+
+[Multiplayer v2](docs/phase4-multiplayer.md) menangani RB-04 bagi perintah selepas pairing, TD-02 bagi checkpoint markah, TD-03 bagi migration dan TD-04 bagi versi wajib. TD-05 kini ada RTT. RB-08 dikemas kini dalam README. Bukti simulasi dalam PROGRESS.md. Penerimaan peranti, perlindungan token tersimpan, transport dan signing produksi kekal terbuka untuk semakan komersial. Jadual berikut ialah rekod risiko asal.
+
 ## Release blockers
 | ID | Keutamaan / status | Isu dan bukti | Acceptance penutupan |
 |---|---|---|---|

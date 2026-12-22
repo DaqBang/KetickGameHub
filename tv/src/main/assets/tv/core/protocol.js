@@ -15,10 +15,22 @@ const HubProtocol = Object.freeze({
   },
   route(h, cid, m) {
     if (!m || typeof m !== 'object' || Array.isArray(m)) return;
-    if (m.t === 'hello') return h.hello(cid, m);
-    if (!HubSecurity.command(m, h.game && h.game.id)) return;
+    if (m.t === 'hello') {
+      if (m.v === 2) return h.hello(cid, m);
+      h.sendRaw(cid, { t: 'versionError', v: 2 });
+      return h.network.kick(cid);
+    }
     const p = h.session.player(cid);
-    if (!p) return;
+    const { v, sid, round, seq, ...body } = m;
+    if (!p || v !== 2 || sid !== p.sid || !Number.isSafeInteger(seq) || seq <= p.received) return;
+    p.received = seq;
+    if (body.t === 'ping' && Object.keys(body).length === 1) {
+      return h.send(p, { t: 'pong', seq, score: p.score, phase: h.phase });
+    }
+    // Each private UI revision is a new input window, even within a single round.
+    if (!p.lastUi || round !== p.lastUi.seq || !HubSecurity.command(body, h.game && h.game.id)) return;
+    m = body;
+    if (m.t === 'input' && ['wait', 'menu', 'result'].includes(p.lastUi.screen)) return;
     if (m.t === 'pick') {
       if (p === h.host() && h.phase === 'lobby') h.startGame(m.game);
       return;

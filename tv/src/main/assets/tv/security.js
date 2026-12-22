@@ -14,7 +14,7 @@ const HubSecurity = (() => {
     if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
     let diff = 0; for(let i=0;i<a.length;i++) diff |= a.charCodeAt(i)^b.charCodeAt(i); return diff===0;
   };
-  const validHello = m => exact(m,['t','deviceId','name','emoji','pin','token']) && m.t==='hello' && device(m.deviceId) && str(m.name,14) && str(m.emoji,4) && (m.pin===undefined||pin(m.pin)) && (m.token===undefined||token(m.token));
+  const validHello = m => exact(m,['v','t','deviceId','name','emoji','pin','token']) && m.v===2 && m.t==='hello' && device(m.deviceId) && str(m.name,14) && str(m.emoji,4) && (m.pin===undefined||pin(m.pin)) && (m.token===undefined||token(m.token));
   const failed = new WeakMap();
   function authorize(h,cid,m,code,now=Date.now()) {
     if (h.byCid.has(cid)) return 'already';

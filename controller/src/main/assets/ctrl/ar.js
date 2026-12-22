@@ -213,20 +213,21 @@
         this.wave = u.wave;
         this.speed = u.speed || 1;
         this.dur = u.dur || 60;
-        this.t0 = performance.now();
+        this.t0 = performance.now() - (u.elapsed || 0) * 1000;
         this.doneSent = false;
-        this.kills = 0;
+        this.kills = u.kills || 0;
         const base = this.view().yaw;   // hantu disusun relatif kepada arah phone sekarang
         this.ghosts = (u.ghosts || []).map(s => {
           const k = KIND[s.k] || KIND.hantu;
           return {
             id: s.id, k: s.k, kind: k, at: +s.at || 0, hp: k.hp,
             yaw0: wrap(base + (+s.yaw || 0) * D2R), pitch0: (+s.pitch || 0) * D2R,
-            yaw: 0, pitch: 0, d: START_D, age: 0, ph: Math.random() * 6.28, born: false, gone: false, hitT: 0,
+            yaw: 0, pitch: 0, d: START_D, age: 0, ph: Math.random() * 6.28, born: false, gone: Array.isArray(u.gone) && u.gone.includes(s.id), hitT: 0,
           };
         });
         this.msg('');
         AU.woo();
+        this.checkDone();
       } else if (u.phase === 'end') {
         this.phase = 'end';
         this.ghosts = [];

@@ -1,6 +1,11 @@
 # Changelog — KetickGameHub
 Rekod retrospektif 2026-12-21 daripada sejarah pembangunan, commit, PR dan CI. Versi -dev ialah debug development, bukan production release. [Progress](PROGRESS.md) · [Technical debt](TECHNICAL_DEBT.md).
 
+## 0.2.3-dev — Fasa 4 Multiplayer v2 (dalam semakan)
+- Kedua-dua APK versionCode 5. [Protokol v2](docs/phase4-multiplayer.md) memerlukan kemas kini TV dan Controller serentak.
+- Reconnect, migration host, snapshot peribadi, pemulihan markah selepas restart, semakan urutan dan RTT. Enam fail game TV dan data dikekalkan.
+- Regression Node meliputi lapan pemain, pertukaran socket, replay, peranan dan restart.
+
 ## Unreleased — Project governance
 - Cadangan empat dokumen root: MASTERPLAN.md, PROGRESS.md, TECHNICAL_DEBT.md dan CHANGELOG.md.
 - Rekod 20 fasa asal, acceptance, CI evidence, release blockers dan kelulusan per fasa.

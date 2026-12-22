@@ -22,7 +22,7 @@ Game Party (fasa 1):
 2. Buka tab **Actions** → **Build APKs**. Ia berjalan sendiri pada setiap push, atau tekan *Run workflow*.
 3. Muat turun artifact `gamehub-apks`. Di dalamnya ada `GameHub-TV.apk` dan `GameHub-Controller.apk`.
 
-APK ditandatangani dengan `keystore/gamehub.keystore` (kata laluan `android`). Keystore ini tetap, jadi versi baru boleh dipasang terus atas versi lama tanpa uninstall. Keystore ini hanya untuk kegunaan sendiri. Jangan guna untuk app yang diterbitkan di Play Store.
+Gunakan pasangan APK debug 0.2.3-dev daripada run CI yang sama. Jangan guna signing key lama. Lihat [Multiplayer v2](docs/phase4-multiplayer.md).
 
 ## Pasang
 
@@ -35,7 +35,7 @@ adb install -r GameHub-Controller.apk  # ke setiap phone (atau pasang terus dari
 ## Cara main
 
 1. Buka **GameHub TV** di TV.
-2. Buka **GameHub Controller** di phone, isi nama, pilih emoji, tekan nama TV.
+2. Buka **GameHub Controller** di phone, isi nama dan kod pairing TV, pilih emoji, tekan nama TV.
 3. Phone pertama yang masuk menjadi **host** 👑 dan memilih game. Remote TV juga boleh memilih game (D-pad + OK).
 4. Butang **Back** pada remote membawa semua pemain kembali ke lobi. Dalam lobi, Back menutup app.
 
@@ -72,9 +72,9 @@ Skrin `carar` (`controller/.../ctrl/carar.js`) buka kamera belakang dan letak "k
 
 ### Protokol (JSON melalui WebSocket)
 
-Phone → TV:
+Semua perintah selepas pairing membawa v, sid, seq dan round seperti [kontrak v2](docs/phase4-multiplayer.md). Payload phone → TV:
 
-- `{t:'hello', deviceId, name, emoji}`: sertai, atau sambung semula dengan markah dikekalkan
+- `{t:'hello', v:2, deviceId, name, emoji, pin?, token?}`: sertai, atau sambung semula dengan markah dikekalkan
 - `{t:'pick', game}`: host pilih game
 - `{t:'lobby'}`: host tamatkan game
 - `{t:'input', ...}`: input game: `choice`, `buzz`, `text`, `ok`, `d` (lukisan)
@@ -87,7 +87,7 @@ TV → phone:
 
 ### Tambah game baru
 
-Buat fail `tv/src/main/assets/tv/games/namagame.js`, tambah `<script>` dalam `tv/index.html`, kemudian:
+Daftarkan ID dan skema input dalam `security.js`. Buat fail `tv/src/main/assets/tv/games/namagame.js`, tambah `<script>` dalam `tv/index.html`, kemudian:
 
 ```js
 Hub.register({

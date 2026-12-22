@@ -53,7 +53,43 @@ const Hub = {
     document.addEventListener('keydown', e => this.onKey(e));
     this.renderInfo();
     this.showLobby();
+    this.restore();
     this.renderPlayers();
+  },
+
+  checkpoint() {
+    try {
+      const store = window.localStorage;
+      if (!store) return;
+      if (this.phase === 'lobby') return store.removeItem('match-v2');
+      const players = this.players.map(({ id, deviceId, name, emoji, color, sessionToken, score }) =>
+        ({ id, deviceId, name, emoji, color, sessionToken, score }));
+      store.setItem('match-v2', JSON.stringify({ at: Date.now(), game: this.matchId, players }));
+    } catch (e) { console.error(e); }
+  },
+
+  restore() {
+    try {
+      const store = window.localStorage;
+      if (!store) return;
+      const saved = JSON.parse(store.getItem('match-v2'));
+      if (!saved) return;
+      const { at, game, players } = saved;
+      if (!Number.isFinite(at) || Date.now() < at || Date.now() - at > 1800000 ||
+          !this.registry.get(game) || !Array.isArray(players) || !players.length || players.length > MAX_PLAYERS ||
+          !players.every(p => HubSecurity.token(p.sessionToken) && Number.isSafeInteger(p.id) &&
+            Number.isFinite(p.score) && PLAYER_COLORS.includes(p.color))) return store.removeItem('match-v2');
+      this.session.players = players.map(p => ({ ...p, online: false, cid: null }));
+      this.session.seq = Math.max(...players.map(p => p.id));
+      this.matchId = game;
+      this.results(this.registry.get(game));
+    } catch (e) { console.error(e); }
+  },
+
+  // A disconnected controller may have missed a change of turn or role.
+  turn() {
+    const g = this.game;
+    return g && [g.id, g.phase, g.r, g.i, g.w, g.round].join('/');
   },
 
   // ---------- Event dari native ----------
@@ -75,20 +111,44 @@ const Hub = {
     }
     const p = result.player;
     this.network.confirm(cid);
-    this.sendRaw(cid, { t: 'paired', token: p.sessionToken });
+    this.checkpoint();
+    this.sendRaw(cid, { t: 'paired', v: 2, sid: p.sid, token: p.sessionToken });
     this.toast(`${p.emoji} ${p.name} masuk`);
     this.welcomeAll();
     if (this.phase === 'lobby') {
       this.lobbyUi();
     } else {
-      if (p.lastUi) this.send(p, p.lastUi);
-      else this.send(p, { t: 'ui', screen: 'wait', icon: '⏳', title: this.game ? this.game.name : 'Tamat',
+      if (this.phase === 'over') {
+        const result = p.lastUi || { screen: 'result', title: 'Tamat', rank: this.players.length, total: this.players.length };
+        this.ui(p, { ...result, lobbyBtn: p === this.host() });
+      } else if (p.lastUi && p.turn === this.turn()) this.resumeUi(p);
+      else this.ui(p, { screen: 'wait', icon: '⏳', title: this.game ? this.game.name : 'Tamat',
         text: 'Game sedang berjalan. Kau akan masuk pusingan seterusnya.' });
       if (this.phase === 'game' && this.game && this.game.onJoin) {
         try { this.game.onJoin(p); } catch (e) { console.error(e); }
       }
     }
     this.renderPlayers();
+  },
+
+  resumeUi(p) {
+    const g = this.game;
+    const ui = { ...p.lastUi };
+    if (g.id === 'quiz' && g.phase === 'ask' && g.answers.has(p.id)) {
+      return this.ui(p, { screen: 'wait', title: 'Jawapan diterima' });
+    }
+    if (ui.phase === 'go' && g.id === 'ghost') {
+      const state = g.ps(p);
+      ui.gone = [...state.dead, ...state.hurtSet];
+      ui.kills = state.dead.size;
+      ui.elapsed = Math.max(0, ui.dur - this.timeLeft());
+    }
+    if (ui.phase === 'go' && g.id === 'carar') {
+      const { x, y, a, stars } = g.ps(p);
+      ui.car = { x, y, a, stars };
+      ui.dur = this.timeLeft();
+    }
+    this.ui(p, ui);
   },
 
   onClose(cid) {
@@ -99,9 +159,16 @@ const Hub = {
     if (this.phase === 'lobby') {
       this.lobbyUi();
     } else if (this.phase === 'game') {
-      if (!this.online().length) { this.backToLobby(); return; }
+      if (!this.online().length) return this.renderPlayers();
       if (this.game && this.game.onLeave) {
-        try { this.game.onLeave(p); } catch (e) { console.error(e); }
+        // Allow a short Wi-Fi interruption before forfeiting a private role.
+        const g = this.game;
+        const sid = p.sid;
+        const notify = () => {
+          if (p.sid === sid && !p.online && this.game === g && this.online().length) g.onLeave(p);
+        };
+        if (g.id === 'draw' || g.id === 'impostor') this.after(5000, notify);
+        else notify();
       }
     }
     this.renderPlayers();
@@ -113,20 +180,25 @@ const Hub = {
 
   sendRaw(cid, obj) { this.network.send(cid, obj); },
   send(p, obj) {
-    if (obj.t === 'ui') p.lastUi = obj;
+    if (obj.t === 'ui') {
+      p.turn = this.turn();
+      p.lastUi = obj = { ...obj, seq: ++this._uiSeq, score: p.score, game: this.matchId, state: this.phase };
+    }
     if (p.online && p.cid != null) this.sendRaw(p.cid, obj);
   },
   /** Hantar skrin controller. target: pemain, senarai pemain, atau '*' (semua online). */
   ui(target, obj) {
     const list = target === '*' ? this.online() : (Array.isArray(target) ? target : [target]);
-    list.forEach(p => this.send(p, Object.assign({ t: 'ui', seq: ++this._uiSeq }, obj)));
+    list.forEach(p => this.send(p, { t: 'ui', ...obj }));
   },
   toastTo(p, text) { this.send(p, { t: 'toast', text }); },
   vibrate(p, ms) { this.send(p, { t: 'vibrate', ms: ms || 60 }); },
-  addScore(p, n) { this.session.addScore(p, n); this.renderPlayers(); },
+  addScore(p, n) { this.session.addScore(p, n); this.checkpoint(); this.renderPlayers(); },
 
   welcomeAll() {
     const h = this.host();
+    if (this.phase === 'over' && h && h.lastUi && !h.lastUi.lobbyBtn)
+      this.ui(h, { ...h.lastUi, lobbyBtn: true });
     this.online().forEach(p => this.send(p, {
       t: 'welcome', tv: this.info.name,
       you: { name: p.name, emoji: p.emoji, color: p.color, isHost: p === h },
@@ -166,6 +238,8 @@ const Hub = {
     this.session.resetScores(true);
     this.game = g;
     this.phase = 'game';
+    this.matchId = id;
+    this.checkpoint();
     $('#gameTitle').textContent = `${g.icon} ${g.name}`;
     this.stage.innerHTML = '';
     this.renderPlayers();
@@ -178,6 +252,10 @@ const Hub = {
     this.clearAll();
     try { g.stop && g.stop(); } catch (e) { console.error(e); }
     this.game = null;
+    this.results(g);
+  },
+
+  results(g) {
     this.phase = 'over';
     const ranking = this.players.slice().sort((a, b) => b.score - a.score);
     const rankOf = p => 1 + ranking.filter(x => x.score > p.score).length;
@@ -197,7 +275,9 @@ const Hub = {
       this.vibrate(p, r === 1 ? 300 : 80);
     });
     this.renderPlayers();
-    this.after(20000, () => { if (this.phase === 'over') this.backToLobby(); });
+    this.after(20000, () => {
+      if (this.phase === 'over' && this.online().length === this.players.length) this.backToLobby();
+    });
   },
 
   backToLobby() {
@@ -205,8 +285,10 @@ const Hub = {
     if (this.game) { try { this.game.stop && this.game.stop(); } catch (e) { console.error(e); } }
     this.game = null;
     this.session.pruneOffline();
-    this.session.resetScores();
+    this.session.resetScores(true);
+    this.matchId = null;
     this.showLobby();
+    this.checkpoint();
     this.lobbyUi();
     this.renderPlayers();
   },

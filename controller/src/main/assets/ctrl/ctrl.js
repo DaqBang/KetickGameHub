@@ -15,7 +15,7 @@ const S = {
   view: 'setup',        // setup | connecting | lost | game
   name: '', emoji: EMOJIS[0], pin: '', token: '',
   tvs: [], target: null,
-  you: null, ui: null,
+  you: null, ui: null, sid: '', seq: 0, heartbeat: 0, probe: null, rtt: null,
   userClosed: false, retries: 0, retryTimer: 0,
   cleanup: null, backAt: 0, abortAt: 0, err: '', ar: null, carar: null,
 };
@@ -67,7 +67,14 @@ const app = document.getElementById('app');
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
-function send(o) { try { CtrlNative.send(JSON.stringify(o)); } catch (e) { console.error(e); } }
+function send(o) {
+  if (o.t !== 'hello') {
+    if (!S.sid) return;
+    Object.assign(o, { sid: S.sid, seq: ++S.seq, round: S.ui && S.ui.seq });
+  }
+  o.v = 2;
+  try { CtrlNative.send(JSON.stringify(o)); } catch (e) { console.error(e); }
+}
 function vib(ms) { try { CtrlNative.vibrate(ms); } catch (e) { /* abaikan */ } }
 let toastT = 0;
 function toast(t) {
@@ -134,7 +141,8 @@ function renderTvList() {
 function connectTo(tv) {
   S.name = (S.name || '').trim().slice(0,14);
   if (!/^\d{6}$/.test(S.pin)) { toast('Masukkan 6 digit kod pairing pada TV'); return; }
-  S.token = ''; S.userClosed = false;
+  S.token = CtrlNative.getPref('token-' + tv.host + '-' + tv.port);
+  S.userClosed = false;
   if (!S.name) {
     toast('Isi nama dulu 🙂');
     const nm = document.getElementById('nm');
@@ -144,6 +152,7 @@ function connectTo(tv) {
   CtrlNative.setPref('name', S.name);
   CtrlNative.setPref('emoji', S.emoji);
   S.target = tv;
+  S.view = 'connecting';
   S.retries = 0;
   S.err = '';
   CtrlNative.stopDiscovery();
@@ -160,7 +169,16 @@ function renderStatus(icon, title, text, withCancel = true) {
   if (b) b.addEventListener('click', () => leave());
 }
 
+function resetLink() {
+  clearInterval(S.heartbeat);
+  S.sid = '';
+  S.ui = S.you = S.probe = S.rtt = null;
+  S.seq = 0;
+}
+
 function leave() {
+  resetLink();
+  CtrlNative.setPref('resume', '');
   S.userClosed = true;
   clearTimeout(S.retryTimer);
   S.target = null; S.token = '';
@@ -179,9 +197,12 @@ window.onDiscoveryError = code => {
 };
 window.onConnState = (st, msg) => {
   if (st === 'connecting') return;
+  resetLink();
+  clearTimeout(S.retryTimer);
   if (st === 'open') {
+    if (!S.target || S.userClosed) return;
     S.view = 'game';
-    send({ t: 'hello', deviceId: CtrlNative.deviceId(), name: S.name, emoji: S.emoji, pin: S.pin, ...(S.token ? {token:S.token} : {}) });
+    send({ t: 'hello', deviceId: CtrlNative.deviceId(), name: S.name, emoji: S.emoji, pin: S.pin || undefined, ...(S.token ? {token:S.token} : {}) });
     renderGameShell();
     renderUi({ screen: 'wait', icon: '🤝', title: 'Tersambung', text: 'Menunggu TV…' });
     vib(40);
@@ -195,12 +216,17 @@ window.onConnState = (st, msg) => {
     CtrlNative.startDiscovery();
     return;
   }
-  if (S.retries < 6) {
+  if (msg === 'replaced') {
+    S.err = 'Sesi ini dibuka pada sambungan lain.';
+    leave();
+    return;
+  }
+  if (S.retries < 30) {
     S.retries++;
     S.view = 'lost';
-    renderStatus('📡', 'Terputus dari TV', `Cuba sambung semula (${S.retries}/6)…`);
+    renderStatus('📡', 'Terputus dari TV', `Cuba sambung semula (${S.retries}/30)…`);
     clearTimeout(S.retryTimer);
-    S.retryTimer = setTimeout(() => { if (S.target) CtrlNative.connect(S.target.host, S.target.port); }, 2000);
+    S.retryTimer = setTimeout(() => { if (S.target) CtrlNative.connect(S.target.host, S.target.port); }, Math.min(2500, 300 * 2 ** S.retries) + Math.random() * 250);
   } else {
     S.err = `Tak dapat sambung ke ${S.target.name}. ${msg || ''}`;
     S.target = null;
@@ -212,12 +238,44 @@ window.onTvMessage = s => {
   let m;
   try { m = JSON.parse(s); } catch (e) { return; }
   if (!m || typeof m !== 'object' || Array.isArray(m)) return;
-  if (m.t === 'paired' && typeof m.token === 'string' && /^[a-f0-9]{64}$/.test(m.token)) { S.token = m.token; S.retries = 0; }
-  else if (m.t === 'pairError') { S.err = 'Pairing gagal. Semak kod TV atau tunggu 60 saat.'; S.pin = ''; leave(); }
-  else if (m.t === 'welcome' && S.token && m.you && typeof m.you === 'object') { S.you = m.you; renderTop(); }
-  else if (m.t === 'ui' && S.token) { try { S.ui = m; renderUi(m); } catch (e) { toast('Data game tidak sah'); } }
-  else if (m.t === 'toast' && S.token && typeof m.text === 'string') toast(m.text.slice(0, 200));
-  else if (m.t === 'vibrate' && S.token && Number.isFinite(m.ms)) vib(Math.max(1, Math.min(1000, m.ms)));
+  if (!S.target || S.view !== 'game') return;
+  const key = 'token-' + S.target.host + '-' + S.target.port;
+  if (m.t === 'versionError' || (m.t === 'paired' && m.v !== 2)) {
+    S.err = 'Kemas kini TV dan Controller ke protokol v2.';
+    leave();
+  } else if (m.t === 'paired' && !S.sid && [m.sid, m.token].every(x => typeof x === 'string' && /^[a-f0-9]{64}$/.test(x))) {
+    S.token = m.token;
+    S.sid = m.sid;
+    S.retries = 0;
+    CtrlNative.setPref(key, S.token);
+    CtrlNative.setPref('resume', JSON.stringify({ target: S.target, at: Date.now() }));
+    S.heartbeat = setInterval(() => {
+      if (S.probe && performance.now() - S.probe.at >= 6000) {
+        resetLink();
+        runCleanup();
+        S.view = 'connecting';
+        CtrlNative.connect(S.target.host, S.target.port);
+        return;
+      }
+      if (S.probe) return;
+      S.probe = { seq: S.seq + 1, at: performance.now() };
+      send({ t: 'ping' });
+    }, 2000);
+  } else if (m.t === 'pong' && S.probe && S.probe.seq === m.seq) {
+    S.rtt = Math.round(performance.now() - S.probe.at);
+    S.probe = null;
+    S.score = m.score;
+    renderTop();
+  } else if (m.t === 'pairError') {
+    CtrlNative.setPref(key, '');
+    S.err = 'Pairing gagal. Semak kod TV atau tunggu 60 saat.';
+    S.pin = '';
+    leave();
+  }
+  else if (m.t === 'welcome' && S.sid && m.you && typeof m.you === 'object') { S.you = m.you; renderTop(); }
+  else if (m.t === 'ui' && S.sid && Number.isSafeInteger(m.seq) && (!S.ui || m.seq > S.ui.seq)) { try { S.score = m.score; S.ui = m; renderUi(m); } catch (e) { toast('Data game tidak sah'); } }
+  else if (m.t === 'toast' && S.sid && typeof m.text === 'string') toast(m.text.slice(0, 200));
+  else if (m.t === 'vibrate' && S.sid && Number.isFinite(m.ms)) vib(Math.max(1, Math.min(1000, m.ms)));
   else if (m.t === 'full') { toast('TV penuh (maksimum 8 pemain)'); leave(); }
 };
 window.ctrlBack = () => {
@@ -249,10 +307,10 @@ function renderTop() {
   const me = document.getElementById('me');
   if (!me) return;
   const y = S.you || { name: S.name, emoji: S.emoji, color: '#6741d9', isHost: false };
-  me.textContent = `${y.emoji} ${y.name}`;
+  me.textContent = `${y.emoji} ${y.name}` + (S.rtt == null ? '' : ` · ${S.score} ⭐ · ${S.rtt} ms`);
   document.querySelector('.top').style.setProperty('--c', y.color);
   document.getElementById('hb').classList.toggle('hidden', !y.isHost);
-  const inGame = S.ui && !['menu', 'wait'].includes(S.ui.screen);
+  const inGame = S.ui && S.ui.state === 'game';
   document.getElementById('bAbort').classList.toggle('hidden', !(y.isHost && inGame && S.ui.screen !== 'result'));
 }
 
@@ -438,5 +496,23 @@ const SCREENS = {
 // ---------- Mula ----------
 S.name = CtrlNative.getPref('name') || '';
 S.emoji = CtrlNative.getPref('emoji') || EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
-renderSetup();
-CtrlNative.startDiscovery();
+
+function startController() {
+  try {
+    const saved = JSON.parse(CtrlNative.getPref('resume') || 'null');
+    if (saved && Date.now() - saved.at < 1800000) {
+      const tv = saved.target;
+      S.token = CtrlNative.getPref('token-' + tv.host + '-' + tv.port);
+      if (S.token && S.name) {
+        S.view = 'connecting';
+        S.target = tv;
+        renderStatus('📡', 'Menyambung semula…', esc(tv.name));
+        CtrlNative.connect(tv.host, tv.port);
+        return;
+      }
+    }
+  } catch (e) { CtrlNative.setPref('resume', ''); }
+  renderSetup();
+  CtrlNative.startDiscovery();
+}
+startController();
