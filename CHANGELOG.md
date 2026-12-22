@@ -1,7 +1,12 @@
 # Changelog — KetickGameHub
 Rekod retrospektif 2026-12-21 daripada sejarah pembangunan, commit, PR dan CI. Versi -dev ialah debug development, bukan production release. [Progress](PROGRESS.md) · [Technical debt](TECHNICAL_DEBT.md).
 
-## 0.2.5-dev — Fasa 6 Ketick Neon (dalam semakan)
+## 0.2.6-dev — Fasa 7 Premium TV Launcher (dalam semakan)
+- versionCode 8. [Home, Game Library, Game Details, Party Play dan Settings](docs/phase7-launcher.md) dengan navigasi D-pad, pemulihan fokus dan bunyi tempatan.
+- Status pelayan dan alamat LAN dinamik, roster lapan controller, ikon host serta PIN sesi. Tiada perubahan protokol v2 atau skrip Classic.
+- Regression screenshot untuk lima paparan pada tiga resolusi dalam CI.
+
+## 0.2.5-dev — Fasa 6 Ketick Neon (merged PR #9)
 - versionCode 7. Token, komponen, enam kulit, ikon, Montserrat tempatan, audio dan mod paparan dikongsi TV dan Controller.
 - Lobi Classic, panel pemain, pairing telefon, pemilihan host dan [studio interaktif](docs/phase6-neon.md). CI menambah ujian browser serta pengesahan aset APK.
 - ID, peraturan, had pemain dan protokol v2 kekal.

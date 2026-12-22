@@ -24,7 +24,7 @@ Game Party (fasa 1):
 2. Buka tab **Actions** → **Build APKs**. Ia berjalan sendiri pada setiap push, atau tekan *Run workflow*.
 3. Muat turun artifact `gamehub-apks`. Di dalamnya ada `GameHub-TV.apk` dan `GameHub-Controller.apk`.
 
-Gunakan pasangan APK debug 0.2.5-dev daripada run CI yang sama. Jangan guna signing key lama. Lihat [Multiplayer v2](docs/phase4-multiplayer.md).
+Gunakan pasangan APK debug 0.2.6-dev daripada run CI yang sama. Jangan guna signing key lama. Lihat [Multiplayer v2](docs/phase4-multiplayer.md).
 
 ## Pasang
 
@@ -39,7 +39,7 @@ adb install -r GameHub-Controller.apk  # ke setiap phone (atau pasang terus dari
 1. Buka **GameHub TV** di TV.
 2. Buka **GameHub Controller** di phone, isi nama dan kod pairing TV, pilih emoji, tekan nama TV.
 3. Phone pertama yang masuk menjadi **host** 👑 dan memilih game. Remote TV juga boleh memilih game (D-pad + OK).
-4. Butang **Back** pada remote membawa semua pemain kembali ke lobi. Dalam lobi, Back menutup app.
+4. Butang **Back** pada remote membawa semua pemain kembali ke lobi. Dalam [launcher](docs/phase7-launcher.md), Back mengembalikan halaman dan fokus sebelum keluar dari Home.
 
 Kalau TV tidak dijumpai secara auto (sesetengah router menyekat multicast), guna **Sambung manual** dan taip IP yang tertera di bawah skrin lobi TV, contohnya `192.168.1.20:8765`.
 

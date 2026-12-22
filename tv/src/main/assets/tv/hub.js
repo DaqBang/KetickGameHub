@@ -102,7 +102,7 @@ const Hub = {
   updateInfo(ev) {
     Object.assign(this.info, ev);
     this.renderInfo();
-    if (this.phase === 'lobby') this.showLobby();
+    if (this.phase === 'lobby') Lobby.status(this);
   },
 
   hello(cid, m) {
@@ -240,6 +240,7 @@ const Hub = {
     }
     this.session.pruneOffline();
     this.session.resetScores(true);
+    Lobby.remember();
     this.game = g;
     $('#app').classList.remove('at-home');
     this.phase = 'game';
@@ -248,7 +249,7 @@ const Hub = {
     $('#gameTitle').textContent = `${g.icon} ${g.name}`;
     this.stage.innerHTML = '';
     this.renderPlayers();
-    try { g.start(this); } catch (e) { reportFault('game'); this.backToLobby(); }
+    try { g.start(this); } catch (e) { reportFault('game'); this.backToLobby(); this.toast('Unable to start game. Try again.'); }
   },
 
   endGame() {
@@ -300,7 +301,7 @@ const Hub = {
   },
 
   back() {
-    if (this.phase === 'lobby' && Lobby.page !== 'home') { Lobby.show(this); return true; }
+    if (this.phase === 'lobby') return Lobby.back(this);
     if (this.phase !== 'lobby') { this.backToLobby(); return true; }
     return false;
   },
@@ -350,7 +351,7 @@ const Hub = {
     $('#gameTitle').textContent = '';
     this.stopTimer();
     $('#app').classList.add('at-home');
-    Lobby.show(this);
+    Lobby.show(this, Lobby.page);
   },
 
   renderInfo() {
@@ -380,6 +381,11 @@ const Hub = {
   // ---------- Remote TV (D-pad) ----------
   onKey(e) {
     const k = e.key;
+    if (k === 'Escape' || k === 'Backspace') {
+      if (!e.repeat) this.back();
+      e.preventDefault();
+      return;
+    }
     if (this.phase === 'lobby') {
       Lobby.key(this,e);
     } else if (this.phase === 'over' && (k === 'Enter' || k === ' ')) {

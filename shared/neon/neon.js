@@ -9,6 +9,11 @@ const Neon = (() => {
     carar: ['Racing','#48aaff','Lumba kereta AR']
   };
   const paths = {
+    library:'M3 4h4v16H3ZM10 4h4v16h-4ZM16 5l4-1 3 15-4 1Z',
+    info:'M12 2a10 10 0 1 0 .01 0M12 11v6m0-10v.3',
+    back:'M15 5l-7 7 7 7',
+    next:'M9 5l7 7-7 7',
+    crown:'M3 7l5 4 4-7 4 7 5-4-2 11H5ZM6 21h12',
     home:'M3 10 12 3l9 7v11h-6v-8H9v8H3Z',
     pad:'M8 6h8q4 0 5 5l1 7q-1 4-6-1H8q-5 5-6 1l1-7q1-5 5-5ZM6 12h5m-2.5-2.5v5M15 12h.2M18 10h.2',
     team:'M14 21v-2a6 5 0 0 0-12 0v2M8 4a4 4 0 1 0 .1 0M16 4a4 4 0 0 1 0 8m1 2q5 1 5 7',
@@ -51,9 +56,9 @@ const Neon = (() => {
     try { prefs[k] = window.localStorage.getItem('neon-'+k) === '1'; } catch (_) { prefs[k] = false; }
     apply(k);
   }
-  function settings() {
+  function settings(copy = {}) {
     return Object.entries(labels).map(([k,[symbol,label]]) =>
-      `<button class="n-toggle" data-pref="${k}" aria-pressed="${prefs[k]}">${icon(symbol)}${label}<i></i></button>`).join('');
+      `<button class="n-toggle" data-pref="${k}" aria-pressed="${prefs[k]}">${icon(symbol)}${copy[k] ? `<span>${copy[k][0]}<small>${copy[k][1]}</small></span>` : label}<i></i></button>`).join('');
   }
   if (document.addEventListener) document.addEventListener('click', e => {
     const b = e.target.closest('button');

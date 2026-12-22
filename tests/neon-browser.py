@@ -55,6 +55,7 @@ with sync_playwright() as driver:
     press('ArrowLeft')
     press('ArrowDown')
     press('ArrowDown')
+    press('ArrowDown')
     press('Enter')
     for key in ['mute','motion','lite']:
         press('Enter')
@@ -86,11 +87,19 @@ with sync_playwright() as driver:
     tv.wait_for_function("document.querySelectorAll('#roster .n-panel').length === 8")
     tv.wait_for_selector('#toast.show', state='hidden')
     capture(tv, 'players')
+    assert tv.locator('#roster small').inner_text().strip() == 'HOST'
+    assert tv.locator('#playerCount').inner_text() == '8 / 8 controllers'
+    from launcher import check_launcher
+    check_launcher(tv)
     phone.click('[data-id="buzz"]')
     phone.wait_for_selector('.buzzer')
     assert tv.evaluate('Hub.game.id') == 'buzz'
     assert tv.evaluate('window.hubBack()')
     phone.wait_for_selector('.covers')
+    assert tv.evaluate("document.activeElement.dataset.key") == 'play'
+    guest.click('#bQuit')
+    tv.wait_for_function("document.querySelector('#playerCount').textContent === '7 / 8 controllers'")
+    assert tv.locator('#roster .vacant').count() == 1
     studio = page('showcase/', 1280, 850)
     studio.click('[data-id="draw"]')
     assert studio.locator('h1').inner_text() == 'Ketick Draw'
