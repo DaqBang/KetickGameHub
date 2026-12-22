@@ -1,0 +1,35 @@
+# KetickGameHub — Technical Debt & Release Gates
+Audit 2026-12-21, main `424505a9c9e66fca7125da9675d328b4447117d7`. [Masterplan](MASTERPLAN.md) · [Progress](PROGRESS.md).
+Status: OPEN = belum ditutup; PARTIAL = mitigasi ada, bukti/risiko masih tertunggak. Keutamaan ialah triage projek, bukan skor CVSS. Semua item RB ialah release blocker; merge pembangunan bukan pelepasan blocker. Sasaran fasa di bawah ialah cadangan penjadualan, bukan kelulusan kerja.
+
+## Release blockers
+| ID | Keutamaan / status | Isu dan bukti | Acceptance penutupan |
+|---|---|---|---|
+| RB-01 | Kritikal / OPEN | Key lama pernah terdedah, masih di backup/history. Main tiada fail key; verifyProductionSigning ada, belum ada bukti key/release baharu. | Jana key baharu di luar repo, backup terenkripsi, verify kedua-dua signed release APK dengan apksigner; rekod public certificate SHA-256 sahaja. Jangan guna key lama. |
+| RB-02 | Kritikal / OPEN | GameServer WebSocket tanpa TLS; kedua-dua manifest membenarkan cleartext. PIN/token terdedah pada LAN bermusuhan. | Transport encrypted dengan trust model yang diuji; tiada downgrade plaintext untuk production. |
+| RB-03 | Tinggi / OPEN | TV identity belum authenticated secara kriptografi; discovery/IP sahaja tidak membuktikan TV sebenar. | Pairing mengesahkan identiti TV, tolak fake TV/MITM, uji reconnect/rotation. |
+| RB-04 | Tinggi / OPEN | Protocol router/security schema tiada session/round ID dan sequence replay guard. | Tolak duplicate, stale, out-of-order input mengikut kontrak; ujian regression dan reconnect. |
+| RB-05 | Tinggi / PARTIAL | AR hit/hurt/star dilapor client; guard done bukan anti-cheat lengkap. | TV authoritative validation dan ujian input palsu, duplicate, timing/score invariants. |
+| RB-06 | Tinggi / PARTIAL | Ujian fizikal Fasa 2 awal dilapor lulus; checklist Fasa 3 ditanda 10/10, tiada device evidence terperinci atau retest khusus final Fasa 2. | Rekod peranti/OS, commit/APK, hasil enam game, 8 pemain, reconnect, offline, D-pad, kamera/sensor, malformed/oversized messages dan WebView isolation. |
+| RB-07 | Tinggi / OPEN | Signature migration: debug .dev ID berasingan; production ID asal, key baharu tidak boleh update APK lama terus. Debug CI key mungkin berbeza antara run. | Pelan migration/install/rollback dan data preservation diuji; jangan uninstall baseline tanpa backup. |
+| RB-08 | Tinggi / OPEN | README masih menyuruh guna key lama dan menyatakan upgrade in-place, hello tanpa PIN/token; panduan tambah game tidak menyebut allowlist security. | Betulkan README dan panduan dev/release, pairing dan schema registry; jangan ulang password lama. |
+| RB-09 | Tinggi / OPEN | Dependency/license/privacy/distribution readiness belum diaudit penuh. | Audit dependencies, licensing, privacy/camera/AI data dan syarat distribution; lulus Fasa 20. |
+
+## Technical debt / cadangan backlog
+| ID | Keutamaan | Penemuan atau cadangan | Sasaran cadangan |
+|---|---|---|---|
+| TD-01 | Tinggi | Global PIN failure budget dan global rate budget boleh menjejaskan pemain sah ketika flood; 10s unauth timeout sudah ada. Uji fairness, churn dan resource exhaustion. | Fasa 4/5 |
+| TD-02 | Tinggi | SessionManager menyimpan state dalam memori; recovery selepas process/TV restart belum dijamin. | Fasa 4 |
+| TD-03 | Tinggi | Host kini first-online, boleh kembali kepada host lama selepas reconnect; perlu kontrak migration dan state snapshot yang jelas. | Fasa 4 |
+| TD-04 | Tinggi | Tiada protocol version negotiation; registry masih bergantung pada allowlist 6 ID dalam security.js. | Fasa 4/18 |
+| TD-05 | Sederhana | Centralized error handling, structured redacted logs, latency metrics belum lengkap. Jangan log PIN/token atau data sensitif. | Fasa 4/5 |
+| TD-06 | Tinggi | CI Node regression ada, tetapi Android unit/lint, real network stress, fuzz, 8-player soak dan device matrix belum lengkap. | Fasa 5 |
+| TD-07 | Sederhana | CPU/RAM/FPS, p95 latency, 2h soak dan reconnect target belum dibenchmark. | Fasa 5 |
+| TD-08 | Tinggi | Backup branch disahkan; independent offline backup dan rollback drill belum ada bukti. | Fasa 5 |
+| TD-09 | Sederhana | Browser mock BroadcastChannel bukan cross-device QR pairing; secure-context camera/sensor constraints. | Fasa 9 |
+| TD-10 | Sederhana | docs/phase2-security.md ringkasan awal masih menyebut tiada idle unauth timeout, tetapi follow-up dan GameServer sudah ada 10s timeout. | Dokumentasi susulan |
+| TD-11 | Sederhana | Kotlin core/Compose/Godot/SDK ialah seni bina sasaran; Fasa 3 hanya TV JS modular facade. | Mengikut masterplan |
+| TD-12 | Sederhana | Dependency/security scanning dan branch protection policy belum disahkan; jangan anggap enforced. | Fasa 5/20 |
+
+## Polisi penutupan
+Simpan bukti commit, test/run ID, tarikh, reviewer dan keputusan pemilik untuk setiap item. Critical/high mesti ditutup untuk public release; pengecualian pembangunan LAN dipercayai tidak mengubah status release. Jangan hantar key/password dalam chat atau repo. Rujuk [panduan signing](docs/phase2-security.md) dan [Fasa 3](docs/phase3-modular-core.md). Tiada perubahan kod atau penyelesaian blocker dibuat dalam PR dokumentasi ini.

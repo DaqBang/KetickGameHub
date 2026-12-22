@@ -1,0 +1,30 @@
+# Changelog — KetickGameHub
+Rekod retrospektif 2026-12-21 daripada sejarah pembangunan, commit, PR dan CI. Versi -dev ialah debug development, bukan production release. [Progress](PROGRESS.md) · [Technical debt](TECHNICAL_DEBT.md).
+
+## Unreleased — Project governance
+- Cadangan empat dokumen root: MASTERPLAN.md, PROGRESS.md, TECHNICAL_DEBT.md dan CHANGELOG.md.
+- Rekod 20 fasa asal, acceptance, CI evidence, release blockers dan kelulusan per fasa.
+- Dokumentasi sahaja; tiada version bump, perubahan game, merge main atau permulaan Fasa 4.
+
+## 0.2.2-dev — Fasa 3 Modular Core (merged)
+- [PR #5](https://github.com/DaqBang/KetickGameHub/pull/5), feature commit [2aecac9](https://github.com/DaqBang/KetickGameHub/commit/2aecac92d0db89e7406fae8b706f49efcc6966d9), merge [424505a](https://github.com/DaqBang/KetickGameHub/commit/424505a9c9e66fca7125da9675d328b4447117d7).
+- Added: TV core network adapter, SessionManager, Protocol router, GameRegistry, integration regression dan docs/phase3-modular-core.md.
+- Changed: Hub compatibility facade, HTML script order, versionCode 4, versionName 0.2.2, CI Node security/modular regression sebelum debug build.
+- Preserved: keenam-enam Classic scripts + data byte-identical kepada Fasa 2, native transport, controller source, JSON wire format, security schema, backup.
+- Verified: 40 security assertions, module integration, 6/6 game dan 35 pusingan simulasi; [PR CI](https://github.com/DaqBang/KetickGameHub/actions/runs/50784139223) dan [main CI](https://github.com/DaqBang/KetickGameHub/actions/runs/50789474154) success. Pemilik menanda checklist fizikal/merge 10/10; tiada log peranti terperinci.
+- Known: release blockers Fasa 2 kekal. Registry bukan SDK/marketplace, tiada Fasa 4.
+
+## 0.2.1-dev — Fasa 2 Security Hardening (merged, release gates open)
+- [PR #4](https://github.com/DaqBang/KetickGameHub/pull/4), initial 06a5e32, final review 4955ed7, merge [35ee2a0](https://github.com/DaqBang/KetickGameHub/commit/35ee2a0e2f10fa27eec34f12d9889a95c80b7dc6).
+- Added: PIN pairing, random session token, identity/capacity checks, input schema, rate/frame limits, WebViewAssetLoader/CSP, camera origin restriction, private signing environment.
+- Changed: debug .dev application IDs, versionCode 3, versionName 0.2.1, disabled Android backup, guard premature ghost done.
+- Final review: unauthenticated connection timeout 10s, bounded retained roster, controller message guards, verifyProductionSigning task, security tests.
+- Removed: tracked legacy keystore daripada active tree sahaja; kekal di history/backup, jangan guna semula.
+- Verified: initial debug CI dan owner physical smoke pass pada 06a5e32; final review 40 security assertions dan 6/6 game regression; [final debug CI](https://github.com/DaqBang/KetickGameHub/actions/runs/50781944657) success dalam rekod projek.
+- Known: production signing, transport/TV identity, replay, AR scoring, signature migration dan retest evidence masih terbuka.
+
+## 0.2.0 — Fasa 1 Baseline & Backup
+- Snapshot [14f98af](https://github.com/DaqBang/KetickGameHub/commit/14f98afac15e74752154fffef5166be5e4557a48), [backup/v0.2.0-baseline](https://github.com/DaqBang/KetickGameHub/tree/backup/v0.2.0-baseline).
+- Dua Android APK, WebSocket/NSD LAN, enam Classic Games: quiz, buzz, draw, impostor, ghost, carar.
+- [Baseline CI](https://github.com/DaqBang/KetickGameHub/actions/runs/50766957668) success dalam rekod projek; 6/6 game, 35 pusingan simulasi. Backup ref disahkan semula.
+- Known: signing key lama terdedah; versi baseline hanya untuk preservation, bukan public distribution.
