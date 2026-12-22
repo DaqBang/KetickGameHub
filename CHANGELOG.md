@@ -1,7 +1,12 @@
 # Changelog — KetickGameHub
 Rekod retrospektif 2026-12-21 daripada sejarah pembangunan, commit, PR dan CI. Versi -dev ialah debug development, bukan production release. [Progress](PROGRESS.md) · [Technical debt](TECHNICAL_DEBT.md).
 
-## 0.2.4-dev — Fasa 5 QA (dalam semakan)
+## 0.2.5-dev — Fasa 6 Ketick Neon (dalam semakan)
+- versionCode 7. Token, komponen, enam kulit, ikon, Montserrat tempatan, audio dan mod paparan dikongsi TV dan Controller.
+- Lobi Classic, panel pemain, pairing telefon, pemilihan host dan [studio interaktif](docs/phase6-neon.md). CI menambah ujian browser serta pengesahan aset APK.
+- ID, peraturan, had pemain dan protokol v2 kekal.
+
+## 0.2.4-dev — Fasa 5 QA (merged PR #8)
 - versionCode 6, suite tiga dan lapan pemain, stress, malformed input, AR, native JUnit, lint, semakan aset APK dan artifact android-qa.
 - Diagnostik beredaksi, CPU/PSS, kadar callback frame dan RTT. Panduan backup dan rollback.
 - Betulkan pong lapuk selepas reconnect dan keserasian set pairing untuk API 23. Tiada perubahan game TV.

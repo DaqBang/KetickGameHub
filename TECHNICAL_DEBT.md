@@ -2,7 +2,11 @@
 Audit 2026-12-21, main `424505a9c9e66fca7125da9675d328b4447117d7`. [Masterplan](MASTERPLAN.md) · [Progress](PROGRESS.md).
 Status: OPEN = belum ditutup; PARTIAL = mitigasi ada, bukti/risiko masih tertunggak. Keutamaan ialah triage projek, bukan skor CVSS. Semua item RB ialah release blocker; merge pembangunan bukan pelepasan blocker. Sasaran fasa di bawah ialah cadangan penjadualan, bukan kelulusan kerja.
 
-## Fasa 5 · status semasa
+## Fasa 6 · Ketick Neon
+
+[Studio dan ujian Chromium](docs/phase6-neon.md) menggunakan symlink Git. Sokongan checkout Windows tanpa symlink belum disahkan. Ukur penggunaan memori tekstur, FPS, overscan, keserasian WebView dan audio remote pada peranti apabila pemilik bersedia. Validasi fizikal dan semua gate keselamatan produksi kekal sebelum komersial. Tiada syarat ujian fizikal untuk merge pembangunan.
+
+## Fasa 5 · merged PR #8
 
 Fasa 4 merged PR #7. Jadual audit di bawah merekod keadaan sebelum Fasa 4. TD-05/06 dilaksanakan bagi diagnostik beredaksi, lint, ujian JVM dan simulasi. TD-01/07 kekal terbuka bagi flood LAN sebenar, CPU/RAM/FPS, latency dan soak peranti. Tujuh amaran lint tempatan meliputi orientasi, Wi-Fi TV, banner dan polisi backup. TD-08 kini ada [prosedur](docs/backup-rollback.md), sandaran offline dan drill belum disahkan. RB-04/05 ada regression replay dan AR, pengesahan anti-cheat produksi masih diperlukan. RB-06 ditangguh mengikut pemilik dan bukan gate merge pembangunan. Semua keperluan fizikal dan keselamatan produksi kekal sebelum release komersial.
 

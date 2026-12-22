@@ -101,20 +101,26 @@ function renderSetup() {
   runCleanup();
   S.view = 'setup';
   app.innerHTML = `<div class="setup">
-    <h1>🎮 GameHub</h1>
-    <div class="muted">Controller. Pastikan phone & TV guna WiFi yang sama.</div>
-    <label>Nama kau</label>
+    <header class="mobile-head">${Neon.brand}<details><summary aria-label="Tetapan">${Neon.icon('tune')}</summary>
+      <div class="n-panel">${Neon.settings()}</div></details></header>
+    <div class="pair-banner n-panel"><small>${Neon.icon('pad')} CONTROLLER</small><h1>Jom main!</h1>
+      <p>Guna Wi-Fi yang sama<br>dengan TV.</p></div>
+    <section class="profile n-panel">
+    <label for="nm">Nama pemain</label>
     <input id="nm" class="field" maxlength="14" placeholder="Contoh: Ketick" value="${esc(S.name)}">
     <div class="emojis">${EMOJIS.map(e => `<button data-e="${e}" class="${e === S.emoji ? 'on' : ''}">${e}</button>`).join('')}</div>
-    <label>Kod pairing pada TV</label>
-    <input id="pin" class="field" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 digit" value="${esc(S.pin)}">
-    <h2>📺 TV dijumpai</h2>
+    </section>
+    <section class="connect n-panel">
+    <label for="pin">Kod 6 digit pada TV</label>
+    <input id="pin" class="field" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="• • • • • •" value="${esc(S.pin)}">
+    <div class="discover"><h2>${Neon.icon('wifi')} Pilih TV</h2>
+    <button class="btn ghost" id="bScan">Cari semula</button></div>
     <div id="tvs" class="tvs"></div>
     <div class="err" id="err">${esc(S.err)}</div>
-    <h2>Sambung manual</h2>
+    <details><summary>Sambung manual</summary>
     <div class="manual"><input id="ip" class="field" inputmode="url" placeholder="192.168.1.20:${DEFAULT_PORT}"
       value="${esc(CtrlNative.getPref('ip'))}"><button class="btn" id="bIp">Sambung</button></div>
-    <button class="btn ghost" id="bScan">🔄 Cari semula</button>
+    </details></section>
   </div>`;
   const nm = document.getElementById('nm');
   nm.addEventListener('input', () => { S.name = nm.value; });
@@ -143,7 +149,7 @@ function renderTvList() {
     box.innerHTML = '<div class="searching muted">🔍 Mencari TV dalam WiFi…<br><small>Buka app GameHub TV dulu.</small></div>';
     return;
   }
-  box.innerHTML = S.tvs.map((t, i) => `<button class="tv" data-i="${i}"><span class="ic">📺</span>
+  box.innerHTML = S.tvs.map((t, i) => `<button class="tv" data-i="${i}"><span class="ic">${Neon.icon('monitor')}</span>
     <span><div class="nm">${esc(t.name)}</div><div class="ad">${esc(t.host)}:${t.port}</div></span></button>`).join('');
   box.querySelectorAll('.tv').forEach(b => b.addEventListener('click', () => connectTo(S.tvs[+b.dataset.i])));
 }
@@ -346,11 +352,11 @@ const SCREENS = {
   },
 
   menu(u, box) {
-    box.innerHTML = `<div class="title">${esc(u.title || 'Pilih game')}</div><div class="menu">${(u.games || []).map(g =>
-      `<button class="game-btn ${g.ok ? '' : 'no'}" data-id="${esc(g.id)}"><span class="ic">${esc(g.icon)}</span>
-      <span><div class="nm">${esc(g.name)}</div><div class="ds">${esc(g.desc)}</div>
-      <div class="ds">👥 min ${esc(g.min)} pemain${g.ok ? '' : ' (tak cukup lagi)'}</div></span></button>`).join('')}</div>`;
-    box.querySelectorAll('.game-btn').forEach(b => b.addEventListener('click', () => {
+    const games = (u.games || []).filter(g => Object.prototype.hasOwnProperty.call(Neon.games,g.id) &&
+      Number.isInteger(g.min) && g.min >= 1 && g.min <= 8);
+    box.innerHTML = `<div class="n-heading mobile-library">${Neon.icon('pad')} Pilih permainan</div>
+      <div class="covers">${games.map(g => Neon.card({id:g.id,min:g.min,max:8})).join('')}</div>`;
+    box.querySelectorAll('.n-card').forEach(b => b.addEventListener('click', () => {
       vib(30);
       send({ t: 'pick', game: b.dataset.id });
     }));

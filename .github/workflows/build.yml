@@ -33,6 +33,12 @@ jobs:
       - name: Multiplayer stress, malformed input and AR scoring
         run: node --test tests/quality.test.cjs
 
+      - name: Ketick Neon browser regression
+        run: |
+          python3 -m venv "$RUNNER_TEMP/neon"
+          "$RUNNER_TEMP/neon/bin/pip" install playwright==1.52.0
+          "$RUNNER_TEMP/neon/bin/python" tests/neon-browser.py
+
       - name: Android unit tests, lint and both debug APKs
         run: gradle testDebugUnitTest lintDebug :tv:assembleDebug :controller:assembleDebug --no-daemon --stacktrace
 

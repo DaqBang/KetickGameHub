@@ -31,7 +31,7 @@
     },
     tone(f1, f2, dur, type, vol) {
       const c = this.ctx;
-      if (!c) return;
+      if (!c || Neon.prefs.mute) return;
       const o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
       o.type = type;
       o.frequency.setValueAtTime(f1, t);

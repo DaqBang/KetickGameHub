@@ -5,7 +5,8 @@ Snapshot audit 2026-12-21. Kod main pada `424505a9c9e66fca7125da9675d328b4447117
 ## Status pembangunan
 
 - Fasa 4 merged melalui [PR #7](https://github.com/DaqBang/KetickGameHub/pull/7) pada 5da67c0. [PR CI](https://github.com/DaqBang/KetickGameHub/actions/runs/51072201021) dan [main CI](https://github.com/DaqBang/KetickGameHub/actions/runs/51074339114) berjaya.
-- Fasa 5, 0.2.4-dev (6) dalam semakan. [QA](docs/phase5-qa.md) dan [rollback](docs/backup-rollback.md). Lulus tempatan bagi 40 assertion security, 72 pusingan Classic, 800 reconnect tambahan, 16,000 kemas kini posisi, enam ujian JVM, lint tanpa error dan kedua-dua APK. Tujuh amaran lint tempatan masih terbuka.
+- Fasa 5, 0.2.4-dev (6) merged [PR #8](https://github.com/DaqBang/KetickGameHub/pull/8) pada f341aa9. [CI main](https://github.com/DaqBang/KetickGameHub/actions/runs/51076856231) berjaya. [QA](docs/phase5-qa.md) dan [rollback](docs/backup-rollback.md). Lulus tempatan bagi 40 assertion security, 72 pusingan Classic, 800 reconnect tambahan, 16,000 kemas kini posisi, enam ujian JVM, lint tanpa error dan kedua-dua APK. Tujuh amaran lint tempatan masih terbuka.
+- Fasa 6, 0.2.5-dev (7) dalam semakan. [Paparan dan studio](docs/phase6-neon.md). Ujian Chromium tempatan meliputi D-pad, tetapan kekal, pairing, lapan sesi dan pelancaran Rush.
 - Ujian peranti ditangguh sehingga pemilik bersedia. Merge pembangunan tidak memerlukannya. Bukti fizikal dan keselamatan produksi wajib sebelum komersial.
 
 | Fasa | Modul | Status |
@@ -14,8 +15,8 @@ Snapshot audit 2026-12-21. Kod main pada `424505a9c9e66fca7125da9675d328b4447117
 | 2 | Security Hardening | Merged — acceptance/release blocker terbuka |
 | 3 | Modular Core | Merged — modular core PASS; checklist pemilik ditanda |
 | 4 | Multiplayer v2 | Merged PR #7 |
-| 5 | Automated Testing | PR dalam semakan |
-| 6 | Ketick Design System | Belum mula |
+| 5 | Automated Testing | Merged PR #8 |
+| 6 | Ketick Design System | Ketick Neon dalam semakan |
 | 7 | Premium TV Launcher | Belum mula |
 | 8 | Smart Controller | Belum mula |
 | 9 | QR Instant Join | Belum mula |
@@ -44,7 +45,7 @@ Snapshot audit 2026-12-21. Kod main pada `424505a9c9e66fca7125da9675d328b4447117
 | 3 | Classic Engine berfungsi | PASS: 6/6, 35 pusingan simulasi, 40 security assertions, module integration |
 | 3 | Build CI kedua-dua APK | PASS: PR dan post-merge CI, langkah test/build/upload disahkan |
 | 3 | Fizikal dan kelulusan | Pemilik menanda 10/10 checklist dalam chat (termasuk 6 game, 8 pemain, reconnect, offline, kamera/motion, D-pad dan merge). Self-report sahaja; tiada device log, model, APK hash atau tarikh ujian terperinci. PR #5 memang merged sebelum audit. |
-| 6–20 | Acceptance masing-masing | Belum mula; rujuk MASTERPLAN.md |
+| 7–20 | Acceptance masing-masing | Belum mula; rujuk MASTERPLAN.md |
 
 ## GitHub evidence (disahkan semasa audit)
 | Ref | Commit |
