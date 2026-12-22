@@ -214,9 +214,21 @@ with sync_playwright() as driver, ExitStack() as stack:
     tv.evaluate('Hub.backToLobby()')
     for game,key in [('ghost','ar'),('carar','carar')]:
         launch(leader, game, '.recenter')
+        tv.evaluate('Hub.stopTimer()')
         assert guest.evaluate('Smart.manual')
         guest.wait_for_selector('.recenter')
         assert guest.evaluate(f'!S.{key}.stream && !S.{key}.gyro')
+        assert 'Sentuhan' in guest.inner_text('.ar-msg')
+        tv.evaluate('Hub.game.go()')
+        until(guest, "S.ui.phase==='go'")
+        if game == 'ghost':
+            guest.tap('.ar .orb')
+            assert guest.evaluate('S.ar.lastShot>0')
+        else:
+            guest.locator('.cr-btn').first.dispatch_event('pointerdown',dict(pointerId=7))
+            assert guest.evaluate('S.carar.turn.size===1')
+            guest.locator('.cr-btn').first.dispatch_event('pointercancel',dict(pointerId=7))
+            assert guest.evaluate('S.carar.turn.size===0')
         assert guest.evaluate('document.body.scrollWidth<=innerWidth')
         tv.evaluate('Hub.backToLobby()')
     assert not errors, errors

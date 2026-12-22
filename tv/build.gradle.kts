@@ -109,3 +109,8 @@ val browserAssets = tasks.register<Sync>("browserAssets") {
 }
 android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/joinAssets"))
 tasks.named("preBuild") { dependsOn(browserAssets) }
+
+// The live browser suite depends on the local browser engines and the test network.
+tasks.withType<Test>().configureEach {
+    if (System.getenv("KETICK_PYTHON") != null) outputs.upToDateWhen { false }
+}

@@ -216,7 +216,9 @@
         this.phase = 'ready';
         this.ghosts = [];
         this.readyEnd = performance.now() + (u.secs || 3) * 1000;
-        this.readyHtml = `<div class="t">${esc(u.title || 'Bersedia')}</div><div>${esc(u.text || '')}</div>
+        this.readyHtml = controllerIO.browser
+          ? `<div class="t">${esc(u.title || 'Bersedia')}</div><div>Sentuhan · Leret untuk membidik. Ketik skrin atau tekan A untuk menembak.</div>`
+          : `<div class="t">${esc(u.title || 'Bersedia')}</div><div>${esc(u.text || '')}</div>
           <div class="tip">📱 Angkat phone macam kamera.<br>🔄 Pusing badan untuk cari hantu.<br>👆 Tekan skrin untuk tembak.</div>`;
         this.msg(this.readyHtml + '<div class="cd">…</div>');
       } else if (u.phase === 'go') {
