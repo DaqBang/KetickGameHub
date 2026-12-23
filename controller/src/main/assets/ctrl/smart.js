@@ -7,11 +7,14 @@ const Smart = {
     this.manual = !!controllerIO.browser || controllerIO.getPref('manual') === '1';
     if (!window.addEventListener) return;
     window.controllerPause = paused => {
+      if (paused) { this.release(); Motion.stop(); }
       Touch.paused = paused;
-      if (paused) this.release();
+      if (!paused) this.resumeAim();
     };
-    window.addEventListener('blur', () => this.release());
-    window.addEventListener('pagehide', () => this.release());
+    window.addEventListener('blur', () => { this.release(); Motion.stop(); });
+    window.addEventListener('focus', () => this.resumeAim());
+    window.addEventListener('pagehide', () => { this.release(); Motion.stop(); });
+    window.addEventListener('orientationchange', () => { this.release(); Motion.stop(); this.resumeAim(); });
     window.addEventListener('resize', () => this.release());
     document.addEventListener('visibilitychange', () => window.controllerPause(document.hidden));
     document.addEventListener('click', e => {
@@ -21,15 +24,22 @@ const Smart = {
   release() {
     Touch.release();
   },
+  resumeAim() {
+    const ar = S.ar || S.carar;
+    if (ar && !Motion.source && controllerIO.motionStart) Motion.aim(ar);
+  },
   close() {
     if (!this.sheet) return false;
+    Motion.stop();
     this.sheet.remove();
     this.sheet = null;
+    this.resumeAim();
     return true;
   },
   settings() {
     this.release();
     this.close();
+    Motion.stop();
     let caps = {};
     try { caps = JSON.parse(controllerIO.capabilities()); } catch (_) { /* browser */ }
     const status = v => controllerIO.browser ? "APK sahaja" : v === true ? 'Ada' : v === false ? 'Tiada' : 'Tidak diketahui';
@@ -48,6 +58,7 @@ const Smart = {
         <p>Giroskop <b>${status(caps.gyro)}</b></p><p>Akselerometer <b>${status(caps.accel)}</b></p>
         <label>Kepekaan sasaran <output></output><input type="range" min="0.5" max="2" step="0.1" value="${this.gain}"></label>
         <label>Sentuhan sahaja<input id="manualOnly" type="checkbox" ${controllerIO.browser?'disabled':''} ${this.manual?'checked':''}></label>
+        <button id="openMotion" class="pill">${Neon.icon('tune')} Motion Lab</button>
         <small>Leret atau guna kayu ria untuk membidik. Tekan Pusat dalam game AR untuk menentukur.</small>
       </div></div></section>`;
     document.body.appendChild(sheet);
@@ -67,6 +78,7 @@ const Smart = {
       this.manual = e.target.checked;
       controllerIO.setPref('manual',this.manual?'1':'0');
     };
+    sheet.querySelector('#openMotion').onclick = () => Motion.lab(sheet,caps);
     sheet.querySelector('#closePrefs').focus();
   },
   // Each screen owns its listeners and buffered actions until the next TV UI revision.

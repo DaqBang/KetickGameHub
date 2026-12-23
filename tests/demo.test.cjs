@@ -65,3 +65,34 @@ test('unavailable engine, failed startup and delayed events return safely',()=>{
     assert.equal(H.host().lastUi.screen,'menu');
   }
 });
+
+test('motion requires a current timestamp, bounded axes and current host after migration',()=>{
+  const {H,native,event,join,input,msg} = fixture();
+  const moves=[];
+  native.launchArena=()=>{};
+  native.stopArena=()=>{};
+  native.moveArena=(_,x,y)=>moves.push([x,y]);
+  join(1);join(2);
+  H.launchDemo();
+  event({t:'engine',id:1,status:'active'});
+  const [host,guest]=H.players;
+  const at=host.lastUi.motionAt, round=host.lastUi.seq;
+  for(const motion of [null,[1,1,at-251],[1,1,at+26],[101,1,at],[1,-101,at],[NaN,1,at],
+    [1,Infinity,at],[2,0,at+0.5],[1,2,at,3],[1,0,'100000'],[1,1]]) input(host,{motion});
+  input(guest,{motion:[60,0,at]});
+  input(host,{motion:[60,0,at],score:10});
+  input(host,{motion:[60,0,at],move:[100,100]});
+  input(host,{motion:[50,0,at]});
+  for(let i=0;i<1000;i++) input(host,{motion:[10,0,at+1]});
+  assert.deepEqual(moves,[[0,0],[50,0]]);
+  assert.equal(host.score,0);
+  event({t:'close',cid:1});
+  join(3,'d1',{token:host.sessionToken});
+  msg(3,{t:'input',motion:[1,1,at],round});
+  input(host,{motion:[1,1,at]});
+  input(guest,{motion:[0,-72,at]});
+  assert.deepEqual(moves.slice(2),[[0,0],[0,0],[0,-72]]);
+  event({t:'engine',id:1,status:'paused'});
+  input(guest,{motion:[100,100,at]});
+  assert.equal(moves.length,5);
+});

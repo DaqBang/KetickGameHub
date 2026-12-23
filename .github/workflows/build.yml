@@ -69,6 +69,9 @@ jobs:
       - name: Check native test counts, lint and APK contents
         run: python3 tests/check-android.py
 
+      - name: Replay synthetic Kotlin motion through Smart Controller and Godot
+        run: '"$RUNNER_TEMP/neon/bin/python" tests/motion-browser.py'
+
       - name: Publish test and lint reports
         if: always()
         uses: actions/upload-artifact@v4

@@ -9,6 +9,7 @@ var hero := CharacterBody3D.new()
 var suit := Node3D.new()
 var camera := Camera3D.new()
 var stats := Label.new()
+var axes_label := Label.new()
 var clock := 0.0
 var bridge: Object
 var materials := {}
@@ -76,7 +77,10 @@ func _ready() -> void:
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	hint.position = Vector2(42, 663)
 	hint.text = "HOST    /    TOUCH STICK        •        BACK    /    LOBBY" if OS.has_feature("android") else "ARROWS    /    MOVE        •        ESC    /    EXIT"
-	for label in [title, stats, hint]:
+	hud.add_child(axes_label)
+	axes_label.position = Vector2(42,58)
+	axes_label.add_theme_color_override("font_color",GOLD)
+	for label in [title, stats, hint, axes_label]:
 		label.add_theme_constant_override("outline_size", 6)
 		label.add_theme_color_override("font_outline_color", Color("09090f"))
 	if OS.has_feature("android"):
@@ -208,6 +212,7 @@ func _process(delta: float) -> void:
 	clock += delta
 	suit.position.y = 0.06*sin(clock*3)
 	if Engine.get_process_frames() % 15 == 0:
+		axes_label.text = "INPUT    X %+.2f    Y %+.2f" % [hero.velocity.x/7,hero.velocity.z/7]
 		stats.text = "%d FPS   /   %.1f ms   /   %d resources   /   %d draws" % [Engine.get_frames_per_second(),delta*1000,Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]
 	if Input.is_action_just_pressed("ui_cancel"):
 		get_tree().quit()

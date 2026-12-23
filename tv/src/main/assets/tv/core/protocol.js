@@ -26,7 +26,7 @@ const HubProtocol = Object.freeze({
     if (!p || v !== 2 || sid !== p.sid || !Number.isSafeInteger(seq) || seq <= p.received) return;
     p.received = seq;
     if (body.t === 'ping' && Object.keys(body).length === 1) {
-      return h.send(p, { t: 'pong', sid, seq, score: p.score, phase: h.phase });
+      return h.send(p, { t: 'pong', sid, seq, score: p.score, phase: h.phase, motionAt: h.phase==='demo' ? Demo.now() : undefined });
     }
     // Each private UI revision is a new input window, even within a single round.
     if (!p.lastUi || round !== p.lastUi.seq || !HubSecurity.command(body, h.game && h.game.id)) return;

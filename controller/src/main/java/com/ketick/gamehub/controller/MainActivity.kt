@@ -3,7 +3,6 @@ package com.ketick.gamehub.controller
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.content.Context
 import android.content.SharedPreferences
@@ -319,14 +318,24 @@ class MainActivity : Activity() {
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 if (gen == connGen) {
-                    main.post { if (gen == connGen) ws = null }
+                    main.post {
+                        if (gen == connGen) {
+                            motion.stop()
+                            ws = null
+                        }
+                    }
                     js("onConnState", "closed", if (reason == "replaced") reason else "", generation = gen)
                 }
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 if (gen == connGen) {
-                    main.post { if (gen == connGen) ws = null }
+                    main.post {
+                        if (gen == connGen) {
+                            motion.stop()
+                            ws = null
+                        }
+                    }
                     diagnostics.fault("transport")
                     js("onConnState", "error", "", generation = gen)
                 }
@@ -335,6 +344,7 @@ class MainActivity : Activity() {
     }
 
     private fun disconnect() {
+        motion.stop()
         connGen++
         ws?.close(1000, "bye")
         ws = null
@@ -343,7 +353,19 @@ class MainActivity : Activity() {
 
     // ---------- Jambatan JS ----------
 
+    private val motion by lazy { MotionSensors(getSystemService(Context.SENSOR_SERVICE) as? SensorManager) }
+
     inner class Bridge {
+        @JavascriptInterface
+        fun motionStart(profile: String, gain: Double, dead: Double, smooth: Double, hz: Int, tx: Int): String {
+            return try {
+                motion.start(MotionConfig(Profile.valueOf(profile),gain,dead,smooth,hz,tx))
+            } catch (_: RuntimeException) { motion.stop(); "" }
+        }
+        @JavascriptInterface fun motionRead() = motion.read()
+        @JavascriptInterface fun motionCenter() { motion.center() }
+        @JavascriptInterface fun motionStop() = motion.stop()
+
         @JavascriptInterface
         fun startDiscovery() {
             main.post { this@MainActivity.startDiscovery() }
@@ -371,11 +393,8 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun capabilities(): String {
-            val sensors = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
             val motor = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            return JSONObject()
-                .put("gyro", sensors?.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null)
-                .put("accel", sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null)
+            return motion.capabilities()
                 .put("motor", motor?.hasVibrator() == true)
                 .toString()
         }
@@ -420,16 +439,19 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        motion.foreground(false)
         web.evaluateJavascript("window.controllerPause?.(true)", null)
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
+        motion.foreground(true)
         web.evaluateJavascript("window.controllerPause?.(false)", null)
     }
 
     override fun onDestroy() {
+        motion.foreground(false)
         stopDiscovery()
         connGen++
         ws?.close(1000, "bye")

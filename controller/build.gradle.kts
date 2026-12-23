@@ -23,8 +23,8 @@ android {
         applicationId = "com.ketick.gamehub.controller"
         minSdk = 23
         targetSdk = 34
-        versionCode = 12
-        versionName = "0.3.0"
+        versionCode = 13
+        versionName = "0.3.1"
     }
 
     signingConfigs {
@@ -96,4 +96,9 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     implementation("androidx.webkit:webkit:1.11.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+}
+
+// The synthetic trace is consumed by the Playwright → Godot replay test.
+tasks.withType<Test>().configureEach {
+    if (name == "testDebugUnitTest") outputs.file(layout.buildDirectory.file("motion/trace.json"))
 }

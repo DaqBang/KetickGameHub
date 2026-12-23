@@ -32,7 +32,7 @@ for module in ("tv", "controller"):
             if any(f in apk.namelist() for f in ('assets/verify.gd', 'assets/capture.gd')):
                 raise SystemExit('Unexpected Godot development scripts')
             shared = Path('controller/src/main/assets/ctrl')
-            for name in ('input.js','smart.js','ctrl.js','ar.js','carar.js','ctrl.css','mobile.css','smart.css'):
+            for name in ('input.js','motion.js','smart.js','ctrl.js','ar.js','carar.js','ctrl.css','mobile.css','smart.css'):
                 if apk.read('assets/join/'+name) != (shared/name).read_bytes():
                     raise SystemExit(f"Stale browser asset {name}")
             if "assets/join/native.js" in apk.namelist():

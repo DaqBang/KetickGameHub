@@ -1,7 +1,13 @@
 # Changelog — KetickGameHub
 Rekod retrospektif 2026-12-21 daripada sejarah pembangunan, commit, PR dan CI. Versi -dev ialah debug development, bukan production release. [Progress](PROGRESS.md) · [Technical debt](TECHNICAL_DEBT.md).
 
-## 0.3.0-dev — Fasa 11 Godot Integration (dalam semakan)
+## 0.3.1-dev — Fasa 12 Advanced Motion Engine (dalam semakan)
+
+- TV dan Controller menggunakan versionCode 13. [Motion Lab](docs/phase12-motion.md) menambah kalibrasi, profil, penapisan kuaternion dan diagnostik.
+- Neon Arena menerima condong pilihan hos melalui v2 dan mengekalkan joystick. Pandangan AR menggunakan vektor putaran jika tersedia. Semantik markah Classic kekal.
+- Ujian Kotlin, browser dan Godot menambah jejak sintetik, kawalan kadar dan penolakan input lama. Pengesahan fizikal ditangguh.
+
+## 0.3.0-dev — Fasa 11 Godot Integration (merged PR #14)
 
 - TV dan Controller menggunakan versionCode 12. Party Play melancarkan [Neon Arena](docs/phase11-godot.md) dengan Godot 4.4.1 Compatibility dan kamera orang ketiga.
 - Hos menggerakkan robot dengan joystick APK atau browser melalui sesi v2 sedia ada. Input dihentikan apabila pause, bertukar hos atau sampel luput. Tiada perubahan ID atau peraturan Classic.
