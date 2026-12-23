@@ -122,3 +122,35 @@ class KartSamples {
         }
     }
 }
+
+// Packed turn, action edge, and two biased axes. Keep an edge until its first
+// render-thread read, even when a newer continuous aim reaches Binder first.
+class ActionSamples {
+    private val values = IntArray(8)
+    private val updated = LongArray(8)
+
+    @Synchronized fun update(slot: Int, value: Int, at: Long) {
+        if (slot !in values.indices || at < updated[slot] || !valid(value)) return
+        if (value != 0 && values[slot] and EDGE != 0 && at - updated[slot] <= 250) return
+        values[slot] = value
+        updated[slot] = at
+    }
+
+    @Synchronized fun read(slot: Int, now: Long): Int {
+        if (slot !in values.indices || now - updated[slot] !in 0L..250L) return 0
+        val value = values[slot]
+        values[slot] = value and EDGE.inv()
+        return value
+    }
+
+    @Synchronized fun clear(now: Long) {
+        updated.fill(now)
+        values.fill(0)
+    }
+
+    companion object {
+        const val EDGE = 65536
+        fun valid(v: Int) = v == 0 || (v shr 17 in 1..200 &&
+            (v shr 8 and 255) <= 200 && (v and 255) <= 200)
+    }
+}

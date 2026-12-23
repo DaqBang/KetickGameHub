@@ -1,7 +1,13 @@
 # Changelog — KetickGameHub
 Rekod retrospektif 2026-12-21 daripada sejarah pembangunan, commit, PR dan CI. Versi -dev ialah debug development, bukan production release. [Progress](PROGRESS.md) · [Technical debt](TECHNICAL_DEBT.md).
 
-## 0.3.2-dev — Fasa 13 Ketick Kart 3D (dalam semakan)
+## 0.3.3-dev — Fasa 14 Motion Sports & Ghost Hunter 3D (dalam semakan)
+
+- [Milestone C](docs/milestone-c.md) menambah Motion Bowling sepuluh frame dan Ghost Hunter 3D koperatif tiga gelombang dalam Party Play. Kedua-dua APK menggunakan versionCode 15.
+- Sesi v2 membawa input SPORTS, AIM dan sentuhan ke Godot untuk 1–8 pemain. TV menentukan jatuhan pin, tangkapan dan markah. Keenam-enam Classic, Arena dan Kart kekal tersedia.
+- Ujian baharu merangkumi giliran, markah, pengasingan pemain, reconnect, pendua, sentuhan, sensor sintetik serta kitaran adegan.
+
+## 0.3.2-dev — Fasa 13 Ketick Kart 3D (merged PR #16)
 
 - TV dan Controller menggunakan versionCode 14. [Skyline Circuit](docs/phase13-kart.md) menambah tiga pusingan, masa solo, grid 1–8 pemain, kamera pilihan, kedudukan langsung dan podium.
 - Input stereng sentuhan atau STEERING asli serta pedal melalui sesi v2. Godot TV menentukan perlanggaran, checkpoint, masa dan keputusan.

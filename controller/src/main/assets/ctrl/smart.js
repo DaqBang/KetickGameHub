@@ -23,6 +23,7 @@ const Smart = {
   },
   release() {
     Touch.release();
+    if (typeof ClubPad !== "undefined") ClubPad.neutral?.();
     if (typeof KartPad !== "undefined") KartPad.neutral?.();
   },
   resumeAim() {

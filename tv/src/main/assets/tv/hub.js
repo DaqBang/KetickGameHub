@@ -62,7 +62,8 @@ const Hub = {
   },
 
   launchDemo() { Demo.launch(this); },
-  launchKart() { Kart.launch(this); },
+  launchKart() { Seats.launch(this); },
+  launchClub(game) { Seats.launch(this,game); },
 
   checkpoint() {
     if (this.phase === 'demo') return;

@@ -3,22 +3,22 @@
 const Demo = {
   generation: 0,
   now() { return Math.floor((window.performance || performance).now()); },
-  launch(h,drivers=null) {
+  launch(h,drivers=null,game='kart3d') {
     if (h.phase !== 'lobby') return;
     if (!h.host()) return h.toast('Pair a controller first');
     if (!drivers && !window.HubNative.launchArena) return h.toast('3D demo requires the Android TV app');
     this.generation++;
     this.active = false;
     h.phase = 'demo';
-    h.game = {id:drivers?'kart3d':'neon3d', stop:()=>{
-      if (drivers) Kart.dispose();
+    h.game = {id:drivers?game:'neon3d', stop:()=>{
+      if (drivers) Seats.dispose();
       window.HubNative.stopArena(this.generation);
     }};
     h.matchId = h.game.id;
-    h.stage.innerHTML = `<div class="center"><h1>${drivers?'Ketick Kart 3D':'Neon Arena'}</h1>Starting Godot · Back to exit</div>`;
+    h.stage.innerHTML = `<div class="center"><h1>${drivers?Seats.title:'Neon Arena'}</h1>Starting Godot · Back to exit</div>`;
     this.sync(h);
     try {
-      if (drivers) window.HubNative.launchKart(this.generation,JSON.stringify({names:drivers,lite:!!Neon.prefs.lite}));
+      if (drivers) window.HubNative.launchKart(this.generation,JSON.stringify({names:drivers,game,lite:!!Neon.prefs.lite,mute:!!Neon.prefs.mute,motion:!!Neon.prefs.motion}));
       else window.HubNative.launchArena(this.generation);
     }
     catch (_) { this.event(h,{id:this.generation,status:'failed'}); }
@@ -34,7 +34,7 @@ const Demo = {
     }
   },
   sync(h) {
-    if (h.matchId==='kart3d') return Kart.sync(h);
+    if (h.matchId!=='neon3d') return Seats.sync(h);
     // Reset held input and issue fresh private revisions on pause, replacement or host migration.
     if (this.active) window.HubNative.moveArena(this.generation,0,0);
     this.lastStamp = this.lastArrival = -Infinity;
@@ -42,7 +42,7 @@ const Demo = {
       {screen:'pilot',motionAt:this.now()} : {screen:'wait',title:'Neon Arena',text:this.active?'Hos mengawal arena':'Menunggu TV…'}));
   },
   input(h,p,m) {
-    if (h.matchId==='kart3d') return Kart.input(p,m);
+    if (h.matchId!=='neon3d') return Seats.input(p,m);
     if (!this.active || p!==h.host() || p.lastUi.screen!=='pilot') return;
     if (m.motion) {
       // TV monotonic epoch echoed by the pilot. Timing never grants identity or score.

@@ -213,6 +213,28 @@ with sync_playwright() as driver, ExitStack() as stack:
     until(tv,'[0,1,2].every(i=>drives.filter(v=>v[0]===i).at(-1)[2]===0)')
     tv.evaluate('Hub.backToLobby()')
     host.wait_for_selector('.tabs')
+    # Use the JVM WebSocket server with a simulated Godot turn and wave.
+    for game in ('bowl3d','hunt3d'):
+        tv.evaluate("""game=>{
+          window.edges=[];
+          HubNative.playAction=(id,i,v)=>{if (v&65536) edges.push(i)};
+          Hub.launchClub(game);
+          const rows=Hub.online().map(()=>[0,1,2,1,30,game==='bowl3d'?0:8]);
+          Hub.onEvent({t:'race',id:Demo.generation,data:JSON.stringify({rows,count:0,done:false})});
+        }""",game)
+        guest.wait_for_selector('.surface:not(.locked)')
+        assert guest.is_hidden('.sensor')
+        if game=='bowl3d':
+            guest.locator('.swipe').evaluate("""el=>{
+              for (const [type,y] of [['pointerdown',350],['pointermove',90],['pointerup',90]])
+                el.dispatchEvent(new PointerEvent(type,{pointerId:17,clientX:125,clientY:y}));
+            }""")
+        else:
+            guest.tap('.huntpad')
+            guest.tap('.fire')
+        until(tv,'edges.length===1 && edges[0]===2')
+        tv.evaluate('Hub.backToLobby()')
+        host.wait_for_selector('.tabs')
     for client in native:
         client.close()
     until(tv,'Hub.online().length===3')

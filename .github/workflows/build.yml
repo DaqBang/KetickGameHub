@@ -31,7 +31,7 @@ jobs:
           node tests/modular-core.test.cjs
 
       - name: Multiplayer stress, malformed input and AR scoring
-        run: node --test tests/quality.test.cjs tests/controller.test.cjs tests/demo.test.cjs tests/kart.test.cjs
+        run: node --test tests/quality.test.cjs tests/controller.test.cjs tests/demo.test.cjs tests/kart.test.cjs tests/club.test.cjs
 
       - name: Verify Godot 4.4.1 and exercise the arena headlessly
         run: |

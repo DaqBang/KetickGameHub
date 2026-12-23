@@ -3,7 +3,7 @@
 const HubProtocol = Object.freeze({
   handleEvent(h, ev) {
     if (!ev || typeof ev !== 'object' || Array.isArray(ev)) return;
-    if (ev.t === 'race') return Kart.event(h,ev);
+    if (ev.t === 'race') return Seats.event(h,ev);
     if (ev.t === 'engine') return Demo.event(h,ev);
     if (ev.t === 'info') return h.updateInfo(ev);
     if (!Number.isSafeInteger(ev.cid) || ev.cid < 0) return;

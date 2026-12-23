@@ -13,11 +13,12 @@ internal const val RESUME = 4
 internal const val MOVE = 5
 internal const val STOP = 6
 internal const val DRIVE = 7
+internal const val ACTION = 9
 internal const val STANDINGS = 8
 
 // Only bounded kart controls and race telemetry cross the process boundary.
 class KetickInput(godot: Godot, private val stick: StickSample, private val karts: KartSamples,
-                  private val config: String, private val standings: (String) -> Unit,
+                  private val actions: ActionSamples, private val config: String, private val standings: (String) -> Unit,
                   private val loaded: () -> Unit) : GodotPlugin(godot) {
     override fun getPluginName() = "KetickInput"
     override fun onMainBackPressed(): Boolean {
@@ -25,6 +26,7 @@ class KetickInput(godot: Godot, private val stick: StickSample, private val kart
         return true
     }
     @UsedByGodot fun kartConfig() = config
+    @UsedByGodot fun readAction(slot: Int) = actions.read(slot, SystemClock.elapsedRealtime())
     @UsedByGodot fun readKart(slot: Int) = karts.read(slot, SystemClock.elapsedRealtime())
     @UsedByGodot fun raceUpdate(rows: String) {
         if (config.isNotEmpty() && rows.length <= 2048) standings(rows)
@@ -36,6 +38,7 @@ class KetickInput(godot: Godot, private val stick: StickSample, private val kart
 class ArenaActivity : GodotActivity() {
     private val stick = StickSample()
     private val karts = KartSamples()
+    private val actions = ActionSamples()
     private val main = Handler(Looper.getMainLooper())
     private val parent by lazy {
         @Suppress("DEPRECATION")
@@ -44,6 +47,7 @@ class ArenaActivity : GodotActivity() {
     private val death = IBinder.DeathRecipient { main.post { finish() } }
     private var foreground = false
     private val channel = Messenger(Handler(Looper.getMainLooper()) { m ->
+        if (m.what == ACTION && foreground) actions.update(m.arg1, m.arg2, m.data.getLong("at"))
         if (m.what == DRIVE && foreground) karts.update(m.arg1, m.arg2, m.data.getLong("at"))
         if (m.what == STOP) finish()
         if (m.what == MOVE && foreground) stick.update(m.arg1, m.arg2, m.data.getLong("at"))
@@ -67,7 +71,7 @@ class ArenaActivity : GodotActivity() {
     }
 
     override fun getHostPlugins(engine: Godot): Set<GodotPlugin> =
-        setOf(KetickInput(engine, stick, karts, intent.getStringExtra("kart") ?: "",
+        setOf(KetickInput(engine, stick, karts, actions, intent.getStringExtra("kart") ?: "",
             { rows -> main.post { if (foreground) report(STANDINGS, rows) } }) {
             main.post {
                 setResult(RESULT_OK)
@@ -78,6 +82,7 @@ class ArenaActivity : GodotActivity() {
 
     override fun onPause() {
         foreground = false
+        actions.clear(SystemClock.elapsedRealtime())
         karts.clear(SystemClock.elapsedRealtime())
         stick.update(0, 0, SystemClock.elapsedRealtime())
         report(PAUSE)
