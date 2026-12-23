@@ -1,7 +1,13 @@
 # Changelog — KetickGameHub
 Rekod retrospektif 2026-12-21 daripada sejarah pembangunan, commit, PR dan CI. Versi -dev ialah debug development, bukan production release. [Progress](PROGRESS.md) · [Technical debt](TECHNICAL_DEBT.md).
 
-## 0.3.1-dev — Fasa 12 Advanced Motion Engine (dalam semakan)
+## 0.3.2-dev — Fasa 13 Ketick Kart 3D (dalam semakan)
+
+- TV dan Controller menggunakan versionCode 14. [Skyline Circuit](docs/phase13-kart.md) menambah tiga pusingan, masa solo, grid 1–8 pemain, kamera pilihan, kedudukan langsung dan podium.
+- Input stereng sentuhan atau STEERING asli serta pedal melalui sesi v2. Godot TV menentukan perlanggaran, checkpoint, masa dan keputusan.
+- CI menguji simulasi perlumbaan, pengasingan pemain, pemulihan sesi, kawalan telefon dan kandungan APK universal.
+
+## 0.3.1-dev — Fasa 12 Advanced Motion Engine (merged PR #15)
 
 - TV dan Controller menggunakan versionCode 13. [Motion Lab](docs/phase12-motion.md) menambah kalibrasi, profil, penapisan kuaternion dan diagnostik.
 - Neon Arena menerima condong pilihan hos melalui v2 dan mengekalkan joystick. Pandangan AR menggunakan vektor putaran jika tersedia. Semantik markah Classic kekal.

@@ -12,13 +12,22 @@ internal const val PAUSE = 3
 internal const val RESUME = 4
 internal const val MOVE = 5
 internal const val STOP = 6
+internal const val DRIVE = 7
+internal const val STANDINGS = 8
 
-// Only this read-only plugin is visible to GDScript. No WebView, session or socket access.
-class KetickInput(godot: Godot, private val stick: StickSample, private val loaded: () -> Unit) : GodotPlugin(godot) {
+// Only bounded kart controls and race telemetry cross the process boundary.
+class KetickInput(godot: Godot, private val stick: StickSample, private val karts: KartSamples,
+                  private val config: String, private val standings: (String) -> Unit,
+                  private val loaded: () -> Unit) : GodotPlugin(godot) {
     override fun getPluginName() = "KetickInput"
     override fun onMainBackPressed(): Boolean {
         activity?.finish()
         return true
+    }
+    @UsedByGodot fun kartConfig() = config
+    @UsedByGodot fun readKart(slot: Int) = karts.read(slot, SystemClock.elapsedRealtime())
+    @UsedByGodot fun raceUpdate(rows: String) {
+        if (config.isNotEmpty() && rows.length <= 2048) standings(rows)
     }
     @UsedByGodot fun arenaReady() = loaded()
     @UsedByGodot fun readStick() = stick.read(SystemClock.elapsedRealtime())
@@ -26,6 +35,7 @@ class KetickInput(godot: Godot, private val stick: StickSample, private val load
 
 class ArenaActivity : GodotActivity() {
     private val stick = StickSample()
+    private val karts = KartSamples()
     private val main = Handler(Looper.getMainLooper())
     private val parent by lazy {
         @Suppress("DEPRECATION")
@@ -34,14 +44,18 @@ class ArenaActivity : GodotActivity() {
     private val death = IBinder.DeathRecipient { main.post { finish() } }
     private var foreground = false
     private val channel = Messenger(Handler(Looper.getMainLooper()) { m ->
+        if (m.what == DRIVE && foreground) karts.update(m.arg1, m.arg2, m.data.getLong("at"))
         if (m.what == STOP) finish()
         if (m.what == MOVE && foreground) stick.update(m.arg1, m.arg2, m.data.getLong("at"))
         true
     })
 
-    private fun report(code: Int) {
+    private fun report(code: Int, rows: String? = null) {
         try {
-            parent?.send(Message.obtain(null, code, intent.getIntExtra("id", 0), 0).apply { replyTo = channel })
+            parent?.send(Message.obtain(null, code, intent.getIntExtra("id", 0), 0).apply {
+                replyTo = channel
+                if (rows != null) data = Bundle().apply { putString("rows", rows) }
+            })
                 ?: finish()
         } catch (_: RemoteException) { finish() }
     }
@@ -53,7 +67,8 @@ class ArenaActivity : GodotActivity() {
     }
 
     override fun getHostPlugins(engine: Godot): Set<GodotPlugin> =
-        setOf(KetickInput(engine, stick) {
+        setOf(KetickInput(engine, stick, karts, intent.getStringExtra("kart") ?: "",
+            { rows -> main.post { if (foreground) report(STANDINGS, rows) } }) {
             main.post {
                 setResult(RESULT_OK)
                 report(READY)
@@ -63,6 +78,7 @@ class ArenaActivity : GodotActivity() {
 
     override fun onPause() {
         foreground = false
+        karts.clear(SystemClock.elapsedRealtime())
         stick.update(0, 0, SystemClock.elapsedRealtime())
         report(PAUSE)
         super.onPause()

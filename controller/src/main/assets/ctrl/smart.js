@@ -23,6 +23,7 @@ const Smart = {
   },
   release() {
     Touch.release();
+    if (typeof KartPad !== "undefined") KartPad.neutral?.();
   },
   resumeAim() {
     const ar = S.ar || S.carar;

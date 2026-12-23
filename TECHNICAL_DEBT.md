@@ -2,7 +2,11 @@
 Audit 2026-12-21, main `424505a9c9e66fca7125da9675d328b4447117d7`. [Masterplan](MASTERPLAN.md) · [Progress](PROGRESS.md).
 Status: OPEN = belum ditutup; PARTIAL = mitigasi ada, bukti/risiko masih tertunggak. Keutamaan ialah triage projek, bukan skor CVSS. Semua item RB ialah release blocker; merge pembangunan bukan pelepasan blocker. Sasaran fasa di bawah ialah cadangan penjadualan, bukan kelulusan kerja.
 
-## Fasa 12 · Motion Engine
+## Fasa 13 · Ketick Kart 3D
+
+Uji pertukaran proses melalui Binder/JNI, D-pad, haptik, latensi STEERING, lapan telefon pada Wi-Fi sebenar, kehilangan fokus dan pemulihan selepas TV tidur apabila pemilik bersedia. Profil penggunaan RAM, haba dan kestabilan bingkai pada TV kelas rendah masih terbuka. Kamera tunggal menghadkan pandangan pelumba di belakang. Ujian desktop dan input sintetik tidak mengesahkan prestasi Android. Signing produksi dan audit keselamatan akhir kekal syarat komersial.
+
+## Fasa 12 · Motion Engine (merged PR #15)
 
 [Jejak sintetik](docs/phase12-motion.md) belum mengesahkan ketepatan orientasi, gangguan magnet, kadar sensor OEM, putaran skrin, penggunaan bateri, latensi atau kadar positif palsu sebenar. Semak ambang pengesan sukan dan drift menggunakan peranti selepas pemilik bersedia. QR LAN kekal sentuhan. Uji sambungan semula, sensor tidak stabil, WebView dan Binder/JNI dengan TV fizikal sebelum komersial. Enam amaran lint tempatan, signing produksi dan keselamatan akhir kekal terbuka.
 

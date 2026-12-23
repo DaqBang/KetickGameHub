@@ -265,6 +265,7 @@ window.onTvMessage = s => {
     S.pin = '';
     leave();
   }
+  else if (m.t === "kartState" && S.sid && S.ui?.screen==="kart") KartPad.receive?.(m);
   else if (m.t === 'welcome' && S.sid && m.you && typeof m.you === 'object') { S.you = m.you; renderTop(); }
   else if (m.t === 'ui' && S.sid && Number.isSafeInteger(m.seq) && (!S.ui || m.seq > S.ui.seq)) { try { S.score = m.score; S.ui = m; if (Number.isFinite(m.motionAt)) Motion.offset=m.motionAt-performance.now(); renderUi(m); } catch (e) { reportFault('render'); toast('Data game tidak sah'); } }
   else if (m.t === 'toast' && S.sid && typeof m.text === 'string') toast(m.text.slice(0, 200));
@@ -321,6 +322,7 @@ function renderUi(u) {
 
 // ---------- Skrin ----------
 const SCREENS = {
+  kart(u,box) { KartPad.mount(u,box); },
   pilot(u,box) {
     box.innerHTML = `<div class="pilot"><section><small>KETICK · 3D DEMO</small><h2>Neon Arena</h2>
       <p>Seret untuk bergerak</p><button class="pill tilt">Aktifkan condong</button></section>${Smart.stick}</div>`;
