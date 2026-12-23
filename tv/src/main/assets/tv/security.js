@@ -38,7 +38,9 @@ const HubSecurity = (() => {
     const one=(key,check)=>exact(m,['t',key])&&check(m[key]);
     const flag=x=>x===1;
     switch(game){
-      case 'neon3d': return one('move',a=>Array.isArray(a)&&a.length===2&&a.every(v=>int(v,-100,100)));
+      case 'neon3d': return one('motion',a=>Array.isArray(a)&&a.length===3&&
+        int(a[0],-100,100)&&int(a[1],-100,100)&&int(a[2],0,Number.MAX_SAFE_INTEGER)) ||
+        one('move',a=>Array.isArray(a)&&a.length===2&&a.every(v=>int(v,-100,100)));
       case 'quiz': return one('choice',x=>int(x,0,3));
       case 'buzz': return one('buzz',flag);
       case 'draw': return one('choice',x=>int(x,0,10)) || one('text',x=>str(x,30)) || one('d',x=>Array.isArray(x)&&x.length<=400&&x.every(op));

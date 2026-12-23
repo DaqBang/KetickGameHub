@@ -79,3 +79,32 @@ test('calibration preserves heading across north and limits pitch', () => {
   aim.center(0,-1);
   assert.deepEqual(aim.sample(0,1,2),{yaw:0,pitch:1.5});
 });
+
+test('browser tilt checks context, policy and consent and releases its listener',async()=>{
+  const code=require('node:fs').readFileSync(__dirname+'/../controller/src/main/assets/ctrl/motion.js','utf8');
+  let handler,clock=1000,permission='denied';
+  const win={DeviceOrientationEvent:{requestPermission:async()=>permission},
+    addEventListener:(name,f)=>handler=f,removeEventListener:()=>handler=null};
+  const doc={permissionsPolicy:{allowsFeature:()=>false}},ui={};
+  const motion=Function('controllerIO','window','document','Touch','Smart','S','performance','screen',
+    code+'\nreturn Motion;')({browser:true,getPref:()=>''},win,doc,{}, {gain:1},{ui},{now:()=>clock},{});
+  const samples=[];
+  const start=()=>motion.browserTilt(ui,f=>samples.push(f.x),()=>{});
+  assert.equal(await start(),false);
+  win.isSecureContext=true;
+  assert.equal(await start(),false);
+  doc.permissionsPolicy.allowsFeature=()=>true;
+  assert.equal(await start(),false);
+  permission='granted';
+  assert.equal(await start(),true);
+  try {
+    handler({timeStamp:clock,beta:0,gamma:0});
+    clock+=60;
+    handler({timeStamp:0,beta:0,gamma:20});
+    handler({timeStamp:clock,beta:0,gamma:Infinity});
+    handler({timeStamp:clock,beta:0,gamma:20});
+    assert.equal(samples.length,2);
+    assert.ok(samples[0]===0 && samples[1]>0);
+  } finally { motion.stop(); }
+  assert.equal(handler,null);
+});

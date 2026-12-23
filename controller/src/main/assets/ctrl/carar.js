@@ -121,6 +121,7 @@
     }
 
     startSensors() {
+      if (controllerIO.motionStart) { Motion.aim(this); return; }
       this.onOri = e => {
         if (Smart.manual || Touch.paused || !AimCalibration.valid(e)) return;
         this.lastMotion = performance.now();
@@ -463,7 +464,7 @@
       }
       cancelAnimationFrame(this.raf);
       clearTimeout(this.noGyroT);
-      window.removeEventListener('deviceorientation', this.onOri);
+      if (this.onOri) window.removeEventListener('deviceorientation', this.onOri);
       if (this.stream) this.stream.getTracks().forEach(t => t.stop());
       this.video.srcObject = null;
       this.box.classList.remove('arbox');

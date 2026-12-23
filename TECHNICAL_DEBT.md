@@ -2,7 +2,11 @@
 Audit 2026-12-21, main `424505a9c9e66fca7125da9675d328b4447117d7`. [Masterplan](MASTERPLAN.md) · [Progress](PROGRESS.md).
 Status: OPEN = belum ditutup; PARTIAL = mitigasi ada, bukti/risiko masih tertunggak. Keutamaan ialah triage projek, bukan skor CVSS. Semua item RB ialah release blocker; merge pembangunan bukan pelepasan blocker. Sasaran fasa di bawah ialah cadangan penjadualan, bukan kelulusan kerja.
 
-## Fasa 11 · Godot
+## Fasa 12 · Motion Engine
+
+[Jejak sintetik](docs/phase12-motion.md) belum mengesahkan ketepatan orientasi, gangguan magnet, kadar sensor OEM, putaran skrin, penggunaan bateri, latensi atau kadar positif palsu sebenar. Semak ambang pengesan sukan dan drift menggunakan peranti selepas pemilik bersedia. QR LAN kekal sentuhan. Uji sambungan semula, sensor tidak stabil, WebView dan Binder/JNI dengan TV fizikal sebelum komersial. Enam amaran lint tempatan, signing produksi dan keselamatan akhir kekal terbuka.
+
+## Fasa 11 · Godot (merged PR #14)
 
 TD-11 PARTIAL — [Neon Arena](docs/phase11-godot.md) dibina untuk TV. Semak kos APK debug universal (~114 MiB tempatan), cold start, memori dua proses, throttling WebView semasa Activity lain aktif, kitaran Binder/JNI, kematian proses dan pemulihan fokus Back. Enam amaran lint tempatan meliputi Wi-Fi, orientasi, banner dan backup. Semak semula pengecualian SystemFacade jika menaik taraf AAR. Uji sokongan GLES, ABI, keserasian saiz halaman native dan pengedaran per ABI sebelum release. Pengesahan peranti ditangguh oleh pemilik. Signing produksi, audit lesen dan keselamatan akhir kekal wajib.
 

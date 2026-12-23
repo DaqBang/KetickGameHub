@@ -24,8 +24,8 @@ android {
         applicationId = "com.ketick.gamehub.tv"
         minSdk = 23
         targetSdk = 34
-        versionCode = 12
-        versionName = "0.3.0"
+        versionCode = 13
+        versionName = "0.3.1"
     }
 
     signingConfigs {
@@ -106,7 +106,7 @@ dependencies {
 val browserAssets = tasks.register<Sync>("browserAssets") {
     into(layout.buildDirectory.dir("generated/joinAssets"))
     from("../controller/src/main/assets/ctrl") {
-        include("input.js", "smart.js", "ctrl.js", "ar.js", "carar.js", "ctrl.css", "mobile.css", "smart.css")
+        include("input.js", "motion.js", "smart.js", "ctrl.js", "ar.js", "carar.js", "ctrl.css", "mobile.css", "smart.css")
         into("join")
     }
 }

@@ -2,6 +2,7 @@
 // A TV-only launch, outside the Classic registry. Pairing, capacity and replay checks stay in Hub.
 const Demo = {
   generation: 0,
+  now() { return Math.floor((window.performance || performance).now()); },
   launch(h) {
     if (h.phase !== 'lobby') return;
     if (!h.host()) return h.toast('Pair a controller first');
@@ -29,11 +30,19 @@ const Demo = {
   sync(h) {
     // Reset held input and issue fresh private revisions on pause, replacement or host migration.
     if (this.active) window.HubNative.moveArena(this.generation,0,0);
+    this.lastStamp = this.lastArrival = -Infinity;
     h.online().forEach(p => h.ui(p, this.active && p===h.host() ?
-      {screen:'pilot'} : {screen:'wait',title:'Neon Arena',text:this.active?'Hos mengawal arena':'Menunggu TV…'}));
+      {screen:'pilot',motionAt:this.now()} : {screen:'wait',title:'Neon Arena',text:this.active?'Hos mengawal arena':'Menunggu TV…'}));
   },
   input(h,p,m) {
-    if (this.active && p===h.host() && p.lastUi.screen==='pilot')
-      window.HubNative.moveArena(this.generation,...m.move);
+    if (!this.active || p!==h.host() || p.lastUi.screen!=='pilot') return;
+    if (m.motion) {
+      // TV monotonic epoch echoed by the pilot. Timing never grants identity or score.
+      const [x,y,stamp] = m.motion, now = this.now();
+      if (stamp<=this.lastStamp || stamp>now+25 || now-stamp>250 || now-this.lastArrival<32) return;
+      this.lastStamp = stamp;
+      this.lastArrival = now;
+      window.HubNative.moveArena(this.generation,x,y);
+    } else window.HubNative.moveArena(this.generation,...m.move);
   }
 };

@@ -53,7 +53,7 @@ function toast(t) {
   clearTimeout(toastT);
   toastT = setTimeout(() => el.classList.remove('show'), 2200);
 }
-function runCleanup() { Neon.silence(); Smart.release(); Touch.invalidate(); if (S.cleanup) { try { S.cleanup(); } catch (e) { /* abaikan */ } S.cleanup = null; } }
+function runCleanup() { Motion.stop(); Neon.silence(); Smart.release(); Touch.invalidate(); if (S.cleanup) { try { S.cleanup(); } catch (e) { /* abaikan */ } S.cleanup = null; } }
 
 // ---------- Setup / cari TV ----------
 function renderSetup() {
@@ -255,6 +255,7 @@ window.onTvMessage = s => {
     }, 2000);
   } else if (m.t === 'pong' && (m.sid === undefined || m.sid === S.sid) && S.probe && S.probe.seq === m.seq) {
     S.rtt = Math.round(performance.now() - S.probe.at);
+    if (Number.isFinite(m.motionAt) && S.rtt<250) Motion.offset = m.motionAt+S.rtt/2-performance.now();
     S.probe = null;
     S.score = m.score;
     renderTop();
@@ -265,7 +266,7 @@ window.onTvMessage = s => {
     leave();
   }
   else if (m.t === 'welcome' && S.sid && m.you && typeof m.you === 'object') { S.you = m.you; renderTop(); }
-  else if (m.t === 'ui' && S.sid && Number.isSafeInteger(m.seq) && (!S.ui || m.seq > S.ui.seq)) { try { S.score = m.score; S.ui = m; renderUi(m); } catch (e) { reportFault('render'); toast('Data game tidak sah'); } }
+  else if (m.t === 'ui' && S.sid && Number.isSafeInteger(m.seq) && (!S.ui || m.seq > S.ui.seq)) { try { S.score = m.score; S.ui = m; if (Number.isFinite(m.motionAt)) Motion.offset=m.motionAt-performance.now(); renderUi(m); } catch (e) { reportFault('render'); toast('Data game tidak sah'); } }
   else if (m.t === 'toast' && S.sid && typeof m.text === 'string') toast(m.text.slice(0, 200));
   else if (m.t === 'vibrate' && S.sid && Number.isFinite(m.ms)) vib(Math.max(1, Math.min(1000, m.ms)));
   else if (m.t === 'full') { S.err = 'TV penuh (maksimum 8 pemain).'; leave(); }
@@ -322,10 +323,12 @@ function renderUi(u) {
 const SCREENS = {
   pilot(u,box) {
     box.innerHTML = `<div class="pilot"><section><small>KETICK · 3D DEMO</small><h2>Neon Arena</h2>
-      <p>Seret untuk bergerak</p></section>${Smart.stick}</div>`;
+      <p>Seret untuk bergerak</p><button class="pill tilt">Aktifkan condong</button></section>${Smart.stick}</div>`;
+    Motion.pilot(u,box);
     let vector = [0,0], pulse;
     const transmit = () => send({t:'input',move:vector},u);
     Touch.stick(box.querySelector('.stick'),(x,y)=>{
+      Motion.stop();
       vector = [Math.round(100*x),Math.round(100*y)];
       if (!x && !y) {
         clearInterval(pulse);

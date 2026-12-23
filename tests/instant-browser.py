@@ -171,6 +171,7 @@ with sync_playwright() as driver, ExitStack() as stack:
         HubNative.moveArena=(id,x,y)=>samples.push([x,y]);
         Hub.launchDemo();
     }""")
+    assert not host.evaluate("Motion.browserAvailable()")
     stick = host.locator('.pilot .stick')
     stick.wait_for()
     rect = stick.bounding_box()
