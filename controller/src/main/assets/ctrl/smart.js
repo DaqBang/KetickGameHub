@@ -84,6 +84,9 @@ const Smart = {
       box.style.setProperty('--accent',Neon.games[game]?.[1] || '#bc77ff');
     }
     screens[screen](u,box);
+    if (game && screen !== 'wait' && !['ar','carar'].includes(screen)) {
+      Neon.cue(screen==='result' && u.rank===1 ? 'victory' : game, screen);
+    }
     if (game && !['ar','carar','result'].includes(screen) && box.insertAdjacentHTML) {
       box.insertAdjacentHTML('afterbegin',`<div class="game-strip"><span>${Neon.icon('pad')} Ketick ${Neon.games[game][0]}</span></div>`);
     }

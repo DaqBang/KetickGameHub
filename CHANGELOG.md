@@ -1,7 +1,13 @@
 # Changelog — KetickGameHub
 Rekod retrospektif 2026-12-21 daripada sejarah pembangunan, commit, PR dan CI. Versi -dev ialah debug development, bukan production release. [Progress](PROGRESS.md) · [Technical debt](TECHNICAL_DEBT.md).
 
-## 0.2.8-dev — Fasa 9 QR Instant Join (dalam semakan)
+## 0.2.9-dev — Fasa 10 Ketick Classics Remastered (dalam semakan)
+
+- Kedua-dua APK menggunakan versionCode 11. Enam Classic berkongsi HUD, kedudukan langsung, intro, kira detik, audio tempatan dan podium yang menghormati seri.
+- Paparan keputusan Smart Controller, peta Racing dan pelepasan sumber lukisan, video dan audio dikemas kini. Masa, skor, had pemain dan protokol v2 dikekalkan.
+- CI menambah semakan paparan TV tiga resolusi. [Laporan Milestone B](docs/milestone-b.md) menyertakan galeri dan keputusan ujian.
+
+## 0.2.8-dev — Fasa 9 QR Instant Join (merged PR #12)
 - versionCode 10. QR ZXing dan URL manual di Home dan Party Play. TV menyajikan [controller browser](docs/phase9-join.md) dengan aset tempatan dan PIN sedia ada.
 - Protokol v2, token sesi dan had lapan pemain dikongsi. Quiz, Rush, Draw dan Impostor menggunakan sentuhan. Ghost Hunter dan Racing menggunakan mod sentuhan tanpa kamera atau sensor dalam browser.
 - Allowlist HTTP, semakan Host dan Origin, CSP, ujian QR dan integrasi browser dengan pelayan sebenar. HTTP dan WS masih cleartext.

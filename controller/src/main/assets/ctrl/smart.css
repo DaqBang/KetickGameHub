@@ -113,3 +113,23 @@
 .web-note{color:#d7cdef;font:500 14px/1.4 system-ui}
 #joinTv{margin:6px 0}
 #joinTv:disabled{opacity:.45}
+
+/* Shared controller feedback across APK and LAN sessions */
+#ui[data-game]:not([data-game=""]) .game-strip{animation:take .3s ease-out}
+@keyframes take{from{transform:translateY(-5px)}}
+#ui[data-game=quiz] .choice.sel{box-shadow:0 0 0 3px white,inset 0 0 32px var(--c)}
+#ui[data-game=buzz] .buzzer{font:italic 900 clamp(22px,7vmin,44px) Neon}
+#ui[data-game=impostor] #hold.on{border-color:white}
+#ui .ar-hud{font:700 clamp(12px,3.3vmin,18px) Neon;background:linear-gradient(#100924f5,#08091b99);border-bottom:1px solid var(--accent)}
+#ui .ar-msg{border-color:var(--accent);box-shadow:0 0 20px #10092f}
+#ui .ar-msg .t{font:italic 900 26px Neon}
+#ui .ar-note{font-size:12px;background:#0a0926cc}
+.finish{background:linear-gradient(#0a071c60,#0d0a23ed 57%),var(--art) center 52%/cover;border-radius:24px;border:1px solid var(--accent);font:700 16px Neon;padding:12px;min-height:min-content}
+.finish .rankbig{font:italic 900 clamp(60px,19vmin,110px)/1 Neon;color:var(--gold);text-shadow:0 0 23px #ff990068}
+.finish .title{font-size:24px;color:white;text-shadow:0 1px 6px #000}
+.finish .title svg{color:var(--gold)}
+.finish .big{font-size:clamp(22px,6vmin,36px)}
+@media(orientation:landscape) and (max-height:540px){
+ .finish{gap:7px}
+ .finish .n-action{padding:8px 22px}
+}

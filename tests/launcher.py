@@ -121,7 +121,8 @@ def check_launcher(tv):
     press('Enter')
     assert tv.evaluate("Hub.game.id === 'buzz'")
     tv.evaluate("Hub.endGame()")
-    tv.wait_for_selector('.rank')
+    tv.wait_for_selector('.podium')
+    assert tv.locator('#plist li').count() == 8
     press('Enter')
     screen('team')
     focus('play')

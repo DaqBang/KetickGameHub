@@ -124,3 +124,44 @@ test('corrupt storage and handler failures emit only fixed codes and leave the r
   msg(1,{t:'lobby'});
   assert.equal(H.phase,'lobby');
 });
+
+test('120 game exits release timers, drawing context and racing frames', () => {
+  const {H,join,input,until,tasks,frames,errors} = fixture();
+  for(let i=1;i<=8;i++) join(i);
+  for(let cycle=0;cycle<20;cycle++) for(const g of H.games){
+    H.startGame(g.id);
+    if(g.id==='draw')input(g.drawer,{choice:0});
+    if(g.id==='carar' || g.id==='ghost')until(()=>g.phase==='go');
+    if(g.id==='carar')assert.equal(frames.size,1);
+    if(cycle%2)H.endGame();
+    H.backToLobby();
+    assert.equal(tasks.size,0);
+    assert.equal(frames.size,0);
+    assert.equal(H.game,null);
+    if(g.id==='draw')assert.equal(g.ctx,null);
+  }
+  assert.deepEqual(errors,[]);
+});
+
+test('host migration and fresh round ownership for every Classic', () => {
+  for(const id of ['quiz','buzz','draw','impostor','ghost','carar']){
+    const {H,event,join,until,errors} = match(id);
+    const g=H.game;
+    if(id==='ghost'||id==='carar')until(()=>g.phase==='go');
+    const host=H.host(), previous=host.lastUi, sid=host.sid;
+    const left=H.timeLeft();
+    event({t:'close',cid:host.cid});
+    const next=H.host();
+    assert.notEqual(next,host);
+    join(10,host.deviceId,{token:host.sessionToken});
+    assert.equal(H.host(),next);
+    assert.equal(H.game,g);
+    assert.equal(H.timeLeft(),left);
+    assert.notEqual(host.sid,sid);
+    assert.ok(host.lastUi.seq>previous.seq);
+    assert.equal(host.lastUi.screen,previous.screen);
+    if(id==='impostor')assert.equal(host.lastUi.big,previous.big);
+    assert.deepEqual(errors,[]);
+    H.backToLobby();
+  }
+});

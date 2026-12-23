@@ -53,7 +53,7 @@ function toast(t) {
   clearTimeout(toastT);
   toastT = setTimeout(() => el.classList.remove('show'), 2200);
 }
-function runCleanup() { Smart.release(); Touch.invalidate(); if (S.cleanup) { try { S.cleanup(); } catch (e) { /* abaikan */ } S.cleanup = null; } }
+function runCleanup() { Neon.silence(); Smart.release(); Touch.invalidate(); if (S.cleanup) { try { S.cleanup(); } catch (e) { /* abaikan */ } S.cleanup = null; } }
 
 // ---------- Setup / cari TV ----------
 function renderSetup() {
@@ -467,10 +467,10 @@ const SCREENS = {
   },
 
   result(u, box) {
-    box.innerHTML = `<div class="center"><div class="title">${esc(u.title || 'Tamat')}</div>
+    box.innerHTML = `<div class="center finish"><div class="title">${Neon.icon(u.rank===1?'crown':'star')} ${esc(u.title || 'Tamat')}</div>
       <div class="rankbig">#${esc(u.rank)}</div><div class="muted">daripada ${esc(u.total)} pemain</div>
       <div class="big">${esc(u.score)} markah</div><div>${esc(u.text || '')}</div>
-      ${u.lobbyBtn ? '<button class="btn" id="bLobby">🏠 Kembali ke lobi</button>' : ''}</div>`;
+      ${u.lobbyBtn ? '<button class="n-action" id="bLobby">Kembali ke lobi</button>' : ''}</div>`;
     const b = document.getElementById('bLobby');
     if (b) b.addEventListener('click', () => send({ t: 'lobby' },u));
   },

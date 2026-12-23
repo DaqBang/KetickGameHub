@@ -92,6 +92,7 @@ Hub.register({
     if (this.phase !== 'go') return;
     const h = this.h;
     this.phase = 'between';
+    Arena.round(this);
     h.stage.querySelector('.bz-circle').outerHTML = `<div class="bz-circle" style="--c:#495057">${
       this.presses.length ? esc(this.presses[0].p.emoji) + ' ' + this.presses[0].ms + 'ms' : 'Tiada!'}</div>`;
     h.online().filter(p => !this.presses.some(x => x.p === p) && !this.early.has(p.id))

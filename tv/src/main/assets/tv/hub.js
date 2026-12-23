@@ -194,6 +194,7 @@ const Hub = {
   ui(target, obj) {
     const list = target === '*' ? this.online() : (Array.isArray(target) ? target : [target]);
     list.forEach(p => this.send(p, { t: 'ui', ...obj }));
+    if (this.phase === 'game' && this.game) Arena.round(this.game);
   },
   toastTo(p, text) { this.send(p, { t: 'toast', text }); },
   vibrate(p, ms) { this.send(p, { t: 'vibrate', ms: ms || 60 }); },
@@ -240,13 +241,15 @@ const Hub = {
     }
     this.session.pruneOffline();
     this.session.resetScores(true);
+    clearTimeout(this._toastT);
+    $('#toast').classList.remove('show');
     Lobby.remember();
     this.game = g;
     $('#app').classList.remove('at-home');
     this.phase = 'game';
     this.matchId = id;
     this.checkpoint();
-    $('#gameTitle').textContent = `${g.icon} ${g.name}`;
+    Arena.mount(g);
     this.stage.innerHTML = '';
     this.renderPlayers();
     try { g.start(this); } catch (e) { reportFault('game'); this.backToLobby(); this.toast('Unable to start game. Try again.'); }
@@ -267,12 +270,7 @@ const Hub = {
     const ranking = this.players.slice().sort((a, b) => b.score - a.score);
     const rankOf = p => 1 + ranking.filter(x => x.score > p.score).length;
     const h = this.host();
-    this.stage.innerHTML = `<div class="center final pop">
-      <div class="muted">${g.icon} ${esc(g.name)}</div>
-      <h1>🏆 Keputusan</h1>
-      <div class="rank">${ranking.map(p => `<div style="--c:${p.color}"><span>#${rankOf(p)}</span><span>${p.emoji}</span>
-        <span class="nm">${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>
-      <div class="muted">Host tekan "Kembali ke lobi", atau tekan OK pada remote</div></div>`;
+    this.stage.innerHTML = Arena.podium(g,ranking,rankOf);
     ranking.forEach(p => {
       const r = rankOf(p);
       this.ui(p, {
@@ -327,6 +325,7 @@ const Hub = {
       if (l !== last) {
         last = l;
         el.textContent = l;
+        Arena.tick(l);
         el.classList.toggle('low', l <= 5);
         if (onTick) { try { onTick(l); } catch (e) { reportFault('timer'); } }
       }
@@ -347,6 +346,7 @@ const Hub = {
 
   // ---------- Paparan ----------
   showLobby() {
+    Arena.clear();
     this.phase = 'lobby';
     $('#gameTitle').textContent = '';
     this.stopTimer();
@@ -359,15 +359,8 @@ const Hub = {
   },
 
   renderPlayers() {
-    if (this.phase === 'lobby') Lobby.players(this);
-    const h = this.host();
-    let list = this.players.slice();
-    const showScore = this.phase !== 'lobby';
-    if (showScore) list.sort((a, b) => b.score - a.score);
-    $('#plist').innerHTML = list.length ? list.map(p => `<li style="--c:${p.color}" class="${p.online ? '' : 'off'}">
-      <span class="em">${p.emoji}</span><span class="nm">${esc(p.name)}${p === h ? ' 👑' : ''}</span>
-      ${showScore ? `<span class="sc">${p.score}</span>` : ''}</li>`).join('')
-      : '<li class="empty">Belum ada pemain.<br>Sambung guna phone 📱</li>';
+    if (this.phase === 'lobby') return Lobby.players(this);
+    Arena.board(this.players.slice().sort((a,b)=>b.score-a.score),this.host());
   },
 
   toast(text) {
