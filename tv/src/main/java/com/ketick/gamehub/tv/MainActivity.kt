@@ -326,12 +326,21 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun driveKart(id: Int, slot: Int, steer: Int, pedal: Int) {
             val packed = KartSamples.pack(steer, pedal) ?: return
+            forwardInput(id, slot, DRIVE, packed)
+        }
+
+        @JavascriptInterface
+        fun playAction(id: Int, slot: Int, packed: Int) {
+            if (ActionSamples.valid(packed)) forwardInput(id, slot, ACTION, packed)
+        }
+
+        private fun forwardInput(id: Int, slot: Int, code: Int, packed: Int) {
             val stamp = SystemClock.elapsedRealtime()
             runOnUiThread {
                 if (engine.state != EngineState.ACTIVE || id != engine.generation || slot !in 0 until slots)
                     return@runOnUiThread
                 try {
-                    child?.send(Message.obtain(null, DRIVE, slot, packed).apply {
+                    child?.send(Message.obtain(null, code, slot, packed).apply {
                         data = Bundle().apply { putLong("at", stamp) }
                     })
                 } catch (_: RemoteException) { closeArena() }

@@ -140,6 +140,63 @@ with sync_playwright() as driver:
     tv.evaluate('Hub.backToLobby()')
     phone.wait_for_selector('.tabs')
     assert phone.evaluate('!KartPad.receive && !S.cleanup')
+    for game in ['bowl3d','hunt3d']:
+        tv.evaluate("""() => {
+            window.actions=[];
+            HubNative.playAction=(id,slot,v)=>actions.push([slot,v]);
+            Lobby.go(Hub,'team');
+        }""")
+        assert tv.evaluate("""[...document.querySelectorAll('.party .actions button')].every(e=>{
+            const b=e.getBoundingClientRect();return b.width && b.left>=0 && b.right<=innerWidth && b.bottom<=innerHeight})""")
+        tv.click('[data-key='+game+']')
+        phone.wait_for_selector('.surface')
+        def state(epoch):
+            tv.evaluate("""([game,epoch])=>Hub.onEvent({t:'race',id:Demo.generation,data:JSON.stringify(
+                {rows:[[0,1,0,epoch,30,game==='bowl3d'?0:6]],done:false,count:0})})""",[game,epoch])
+        state(1)
+        until(phone,"document.querySelector('#clubStatus').textContent!=='SYNC'")
+        for w,h in [(390,844),(844,390)]:
+            phone.set_viewport_size(dict(width=w,height=h))
+            phone.wait_for_timeout(180)
+            assert phone.evaluate("""[...document.querySelectorAll('.surface,.clubtools,.fire,.sensor,.kartbar')].every(e=>{
+                const b=e.getBoundingClientRect();return b.width && b.top>=0 && b.bottom<=innerHeight+1 && b.right<=innerWidth+1 && b.left>=-1})""")
+            if os.getenv('UPDATE_CLUB'):
+                phone.screenshot(path=f'docs/club/{game}-{w}.png')
+        pad=phone.locator('.surface')
+        rect=pad.bounding_box()
+        x=rect['x']+rect['width']*.5
+        y=rect['y']+rect['height']*.8
+        if game=='bowl3d':
+            phone.mouse.move(x,y)
+            phone.mouse.down()
+            phone.mouse.move(x+15,rect['y']+10)
+            phone.evaluate("window.dispatchEvent(new Event('blur'))")
+            phone.mouse.up()
+            assert not tv.evaluate('actions.some(a=>a[1]&65536)')
+            phone.mouse.move(x,y)
+            phone.mouse.down()
+            phone.mouse.move(x+10,rect['y']+12,steps=3)
+            phone.mouse.up()
+            until(tv,'actions.some(a=>a[1]&65536)')
+            state(2)
+            phone.wait_for_timeout(300)
+            phone.evaluate("""()=>{
+                let t=0;
+                CtrlNative.motionRead=()=>JSON.stringify({at:++t,age:0,hz:50,q:[1,0,0,0],x:.3,y:.8,swings:t>3?1:0})
+            }""")
+            phone.click('.sensor')
+            until(tv,'actions.some(a=>(a[1]>>17)===2 && (a[1]&65536))')
+            assert not phone.evaluate('active')
+        else:
+            phone.click('.sensor')
+            until(tv,'actions.some(a=>(a[1]&255)===180)')
+            phone.click('.sensor')
+            phone.mouse.click(x+40,y)
+            phone.click('.fire')
+            until(tv,'actions.some(a=>(a[1]&65536) && (a[1]&255)>120)')
+        tv.evaluate("Hub.backToLobby()")
+        phone.wait_for_selector('.tabs')
+        assert phone.evaluate('!ClubPad.receive && !S.cleanup && !active')
     assert not errors, errors
     browser.close()
 server.shutdown()

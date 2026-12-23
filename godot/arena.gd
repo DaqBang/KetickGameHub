@@ -48,6 +48,8 @@ func _ready() -> void:
 	if OS.has_feature("android") and Engine.has_singleton("KetickInput"):
 		bridge = Engine.get_singleton("KetickInput")
 		config = bridge.kartConfig()
+	elif "--bowling" in OS.get_cmdline_user_args() or "--hunt" in OS.get_cmdline_user_args():
+		config = JSON.stringify({"names":["Nova"],"game":"bowl3d" if "--bowling" in OS.get_cmdline_user_args() else "hunt3d"})
 	elif "--kart" in OS.get_cmdline_user_args():
 		config = '{"names":["Pilot"]}'
 	if not config.is_empty():
@@ -55,7 +57,10 @@ func _ready() -> void:
 		set_process(false)
 		for unused in [hero,suit,camera,stats,axes_label]:
 			unused.free()
-		add_child(preload("res://kart.gd").new(JSON.parse_string(config),bridge))
+		var opts = JSON.parse_string(config)
+		if opts.get("game") in ["bowl3d","hunt3d"]:
+			add_child(preload("res://club.gd").new(opts,bridge))
+		else: add_child(preload("res://kart.gd").new(opts,bridge))
 		return
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)

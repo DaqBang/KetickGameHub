@@ -156,3 +156,4 @@
 #instant canvas{width:min(12rem,21vh);aspect-ratio:1;image-rendering:pixelated;border-radius:.42rem}
 #instant b{font:700 1.16rem Neon;color:var(--cyan)}
 #instant small{color:var(--ice);font:600 .9rem system-ui}
+.party .actions:has([data-key=bowl3d]){gap:.6rem}.party .actions:has([data-key=bowl3d]) button{font-size:.94rem;padding:.6em 1em}
