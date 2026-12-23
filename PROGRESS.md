@@ -9,7 +9,8 @@ Snapshot audit 2026-12-21. Kod main pada `424505a9c9e66fca7125da9675d328b4447117
 - Fasa 6, 0.2.5-dev (7) merged [PR #9](https://github.com/DaqBang/KetickGameHub/pull/9) pada 0df8189. [CI main](https://github.com/DaqBang/KetickGameHub/actions/runs/51088222406) berjaya. [Paparan dan studio](docs/phase6-neon.md). Ujian Chromium tempatan meliputi D-pad, tetapan kekal, pairing, lapan sesi dan pelancaran Rush.
 - Fasa 7, 0.2.6-dev (8) merged [PR #10](https://github.com/DaqBang/KetickGameHub/pull/10) pada 34dc170. [CI main](https://github.com/DaqBang/KetickGameHub/actions/runs/51093306207) berjaya. [Lima paparan dan kaedah ujian](docs/phase7-launcher.md). Simulasi lapan controller, D-pad, status rangkaian dan screenshot 720p, 1080p serta 4K dalam Chromium.
 - Fasa 8, 0.2.7-dev (9) merged [PR #11](https://github.com/DaqBang/KetickGameHub/pull/11) pada 81ac91f. [CI main](https://github.com/DaqBang/KetickGameHub/actions/runs/51157633579) berjaya sebelum Fasa 9. [Smart Controller, bukti Chromium dan arahan ujian](docs/phase8-controller.md). Enam Classic berkongsi input sentuhan, tetapan tempatan dan pemulihan sesi v2.
-- Fasa 9, 0.2.8-dev (10) dalam semakan. [QR Instant Join, galeri dan ujian](docs/phase9-join.md). Simulasi tiga browser dan lima klien protokol Android, penolakan pemain kesembilan serta pemulihan UI Quiz dengan SID baharu.
+- Fasa 9, 0.2.8-dev (10) merged [PR #12](https://github.com/DaqBang/KetickGameHub/pull/12) pada a146bf1. [CI main](https://github.com/DaqBang/KetickGameHub/actions/runs/51161982564) berjaya. [QR Instant Join, galeri dan ujian](docs/phase9-join.md). Simulasi tiga browser dan lima klien protokol Android, penolakan pemain kesembilan serta pemulihan UI Quiz dengan SID baharu.
+- Fasa 10, 0.2.9-dev (11) dalam semakan. [Laporan Milestone B dan 12 paparan](docs/milestone-b.md). Lulus 266 pusingan bagi 45 kombinasi, 120 kitaran keluar, pemulihan hos, 12 ujian JVM, lint tanpa error dan kedua-dua APK debug.
 - Ujian peranti ditangguh sehingga pemilik bersedia. Merge pembangunan tidak memerlukannya. Bukti fizikal dan keselamatan produksi wajib sebelum komersial.
 
 | Fasa | Modul | Status |
@@ -22,8 +23,8 @@ Snapshot audit 2026-12-21. Kod main pada `424505a9c9e66fca7125da9675d328b4447117
 | 6 | Ketick Design System | Merged PR #9 |
 | 7 | Premium TV Launcher | Merged PR #10 |
 | 8 | Smart Controller | Merged PR #11 |
-| 9 | QR Instant Join | Dalam semakan |
-| 10 | Ketick Classics Remastered | Belum mula |
+| 9 | QR Instant Join | Merged PR #12 |
+| 10 | Ketick Classics Remastered | Dalam semakan |
 | 11 | Godot Integration | Belum mula |
 | 12 | Motion Engine | Belum mula |
 | 13 | Ketick Kart 3D | Belum mula |

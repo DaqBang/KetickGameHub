@@ -457,10 +457,15 @@
 
     destroy() {
       this.dead = true;
+      if (AU.ctx) {
+        AU.ctx.close().catch(() => {});
+        AU.ctx = null;
+      }
       cancelAnimationFrame(this.raf);
       clearTimeout(this.noGyroT);
       window.removeEventListener('deviceorientation', this.onOri);
       if (this.stream) this.stream.getTracks().forEach(t => t.stop());
+      this.video.srcObject = null;
       this.box.classList.remove('arbox');
     }
   }

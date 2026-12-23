@@ -140,6 +140,10 @@ with sync_playwright() as driver:
                     phone.evaluate('CtrlNative.connect=retry; if(window.pendingRetry) retry()')
                     until(phone, "S.sid && S.ui && S.view==='game'")
                     until(phone,'S.carar && S.carar!==oldRace && !S.carar.turn.size && !Touch.active.size')
+        tv.evaluate('Hub.endGame()')
+        phone.wait_for_selector('.finish')
+        assert phone.evaluate('!S.ar && !S.carar && !S.cleanup && !Touch.active.size')
+        check(phone,game+'-result')
         tv.evaluate('Hub.backToLobby()')
         host.wait_for_selector('#ui[data-screen=menu],#ui[data-screen=wait]')
     assert not errors, errors

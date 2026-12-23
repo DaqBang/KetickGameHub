@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="hub.css">
 <link rel="stylesheet" href="neon/neon.css">
 <link rel="stylesheet" href="lobby.css">
+<link rel="stylesheet" href="arena.css">
 </head>
 <body>
 <div id="app">
@@ -19,8 +20,9 @@
   </header>
   <main id="stage"><div class="center n-heading" role="status">Loading Ketick GameHub…</div></main>
   <aside id="sidebar">
-    <h3>Pemain</h3>
+    <h3 id="standings"></h3>
     <ul id="plist"></ul>
+    <div id="intro"></div>
   </aside>
 </div>
 <div id="toast"></div>
@@ -32,6 +34,7 @@
 <script src="core/protocol.js"></script>
 <script src="core/registry.js"></script>
 <script src="lobby.js"></script>
+<script src="arena.js"></script>
 <script src="hub.js"></script>
 <script src="games/data.js"></script>
 <script src="games/quiz.js"></script>

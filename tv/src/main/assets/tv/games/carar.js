@@ -108,7 +108,7 @@ Hub.register({
       <div class="ca-head"><h1>🚗 Pusingan ${this.r} / ${this.ROUNDS}</h1>
         <div class="sub">⭐ +1 setiap bintang · 🚧 langgar kon = berpusing</div></div>
       <div class="ca-grid" style="--cols:${cols}">${on.map(p => `<div class="ca-p" style="--c:${p.color}">
-        <div class="top"><span>${p.emoji}</span><span class="nm">${esc(p.name)}</span><b id="caS${p.id}">⭐ 0</b></div>
+        <div class="top"><span>${p.emoji}</span><span class="nm">${esc(p.name)}</span><b id="caS${p.id}">⭐ ${this.ps(p).stars}</b></div>
         <canvas id="caM${p.id}" width="400" height="400"></canvas></div>`).join('')}</div></div>`;
   },
 
@@ -121,14 +121,14 @@ Hub.register({
       const s = this.ps(p), x = cv.getContext('2d'), N = 400, k = (N - 20) / CARAR_MAT;
       const X = mx => N / 2 + mx * k, Y = my => N / 2 - my * k;    // depan = atas
       x.clearRect(0, 0, N, N);
-      x.fillStyle = '#4dabf722';
+      x.fillStyle = '#090c24';
       x.fillRect(10, 10, N - 20, N - 20);
-      x.strokeStyle = '#ffffff22'; x.lineWidth = 1;
+      x.strokeStyle = '#425383'; x.lineWidth = 1;
       for (let i = 1; i < 8; i++) {
         const g = 10 + i * (N - 20) / 8;
         x.beginPath(); x.moveTo(g, 10); x.lineTo(g, N - 10); x.moveTo(10, g); x.lineTo(N - 10, g); x.stroke();
       }
-      x.strokeStyle = '#fcc419'; x.lineWidth = 4;
+      x.strokeStyle = p.color; x.lineWidth = 6;
       x.strokeRect(10, 10, N - 20, N - 20);
       x.fillStyle = '#fff';
       x.font = '34px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';

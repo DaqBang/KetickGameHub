@@ -49,6 +49,48 @@ const Neon = (() => {
       o.start(); o.stop(t+.14);
     } catch (_) { /* Audio is optional on older WebViews. */ }
   }
+  // Short, locally synthesized motifs. No game timer or completion callback.
+  const themes = {
+    quiz:[523,659,784], buzz:[196,147], draw:[587,880,740],
+    impostor:[220,233,165], ghost:[392,277,196], carar:[110,165,220],
+    victory:[523,659,784,1047], tick:[880]
+  };
+  const voices = new Set();
+  let pending;
+  function silence() {
+    if (pending != null) window.cancelAnimationFrame(pending);
+    pending = null;
+    for (const voice of voices) voice.stop();
+    voices.clear();
+  }
+  function cue(id,phase) {
+    if (!themes[id] || prefs.mute || !window.requestAnimationFrame) return;
+    silence();
+    pending = window.requestAnimationFrame(() => {
+      pending = null;
+      if (prefs.mute) return;
+      try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        if (audio.state !== 'running') return;
+        const start = audio.currentTime;
+        const notes = phase==='go' ? [themes[id][0]*2,880] : themes[id];
+        notes.forEach((hz,i) => {
+          const o = audio.createOscillator(), gain = audio.createGain();
+          const t = start+i*.095;
+          o.type = ['buzz','carar'].includes(id) ? 'triangle' : 'sine';
+          o.frequency.value = hz;
+          gain.gain.setValueAtTime(.0001,t);
+          gain.gain.exponentialRampToValueAtTime(.062,t+.009);
+          gain.gain.exponentialRampToValueAtTime(.0001,t+.17);
+          o.connect(gain).connect(audio.destination);
+          o.onended = () => { voices.delete(o); o.disconnect(); gain.disconnect(); };
+          voices.add(o);
+          o.start(t);
+          o.stop(t+.18);
+        });
+      } catch (_) { /* Visual feedback remains available without Web Audio. */ }
+    });
+  }
   function apply(k) {
     if (document.documentElement) document.documentElement.classList.toggle('n-'+k,prefs[k]);
   }
@@ -66,11 +108,12 @@ const Neon = (() => {
     const k = b.dataset.pref;
     if (k && Object.hasOwnProperty.call(labels,k)) {
       prefs[k] = !prefs[k];
+      if (prefs.mute) silence();
       b.setAttribute('aria-pressed', String(prefs[k]));
       apply(k);
       try { window.localStorage.setItem('neon-'+k,prefs[k]?'1':'0'); } catch (_) {}
     }
     if (b.matches('.n-card,.n-toggle,.n-action,.n-nav,.btn,.tv')) tone(true);
   },true);
-  return {games,brand,card,settings,icon,prefs,tone};
+  return {games,brand,card,settings,icon,prefs,tone,cue,silence};
 })();

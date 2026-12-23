@@ -27,10 +27,17 @@ const fixture = require('./fixture.cjs');
  assert.deepEqual(errors,[]);
  console.log("Module integration: PASS (registry, malformed input, pairing, capacity, host, reconnect, stale close)");
 }
-for (const count of [3,8]) {
-let total=0;
+for (const count of [1,2,3,4,5,6,7,8]) {
+let total=0, played=0;
 for(const id of ["quiz","buzz","draw","impostor","ghost","carar"]){
  const {H,msg,join,input,until,errors,out,paired}=fixture();
+ if(count<H.registry.get(id).min){
+   for(let i=1;i<=count;i++)join(i);
+   H.startGame(id);
+   assert.equal(H.phase,'lobby');
+   continue;
+ }
+ played++;
  const check=(p,m)=>assert.ok(p,id+": "+m);
  for(let i=1;i<=count;i++)join(i);
  check(H.games.length===6,"registry count");check(H.online().length===count,"join");check(out.filter(m=>m.t==="paired").length===count&&paired.length===count,"paired");
@@ -39,7 +46,7 @@ for(const id of ["quiz","buzz","draw","impostor","ghost","carar"]){
  while(H.phase==="game"&&rounds<30){
  rounds++;
  if(id==="quiz"){check(g.phase==="ask","quiz ask");for(const p of ps)input(p,{choice:g.correct});check(g.phase==="reveal"&&ps.every(p=>p.score>0),"quiz score/reveal");until(()=>H.phase!=="game"||g.phase==="ask");}
- if(id==="buzz"){check(g.phase==="wait","buzz wait");input(ps[2],{buzz:1});until(()=>g.phase==="go");input(ps[0],{buzz:1});input(ps[1],{buzz:1});for(const p of ps.slice(3))input(p,{buzz:1});check(g.phase==="between"&&ps[0].score===3*rounds&&ps[1].score===2*rounds,"buzz score");until(()=>H.phase!=="game"||g.phase==="wait");}
+ if(id==="buzz"){check(g.phase==="wait","buzz wait");if(count>=3)input(ps[2],{buzz:1});until(()=>g.phase==="go");input(ps[0],{buzz:1});if(count>=2)input(ps[1],{buzz:1});for(const p of ps.slice(3))input(p,{buzz:1});check(g.phase==="between"&&ps[0].score===3*rounds&&(count===1||ps[1].score===2*rounds),"buzz score");until(()=>H.phase!=="game"||g.phase==="wait");}
  if(id==="draw"){check(g.phase==="pick","draw pick");input(g.drawer,{choice:0});check(g.phase==="draw","draw start");input(g.drawer,{d:[["b",10,10,"#000000",4],["m",20,20]]});for(const p of ps.filter(p=>p!==g.drawer))input(p,{text:g.word});check(g.phase==="reveal"&&g.solved.size===count-1,"draw guesses");until(()=>H.phase!=="game"||g.phase==="pick");}
  if(id==="impostor"){check(g.phase==="reveal","secret");check(g.impostor.lastUi.big==="???"&&ps.filter(p=>p!==g.impostor).every(p=>p.lastUi.big===g.word),"private cards");for(const p of ps)input(p,{ok:1});check(g.phase==="talk","talk");until(()=>g.phase==="vote");const imp=g.impostor;for(const p of ps)input(p,{choice:p===imp?ps.find(q=>q!==imp).id:imp.id});check(g.phase==="guess","vote");input(imp,{choice:g.guessOpts.indexOf(g.word)});check(g.phase==="res"&&g.caught,"resolve");until(()=>H.phase!=="game"||g.phase==="reveal");}
  if(id==="ghost"){until(()=>g.phase==="go");input(ps[0],{done:1});check(!g.ps(ps[0]).done,"premature done rejected");for(const p of ps){for(const ghost of g.ghosts)input(p,{hit:1,gid:ghost.id});input(p,{done:1});check(g.ps(p).dead.size===g.ghosts.length,"ghost hit count");}until(()=>g.phase==="between");until(()=>H.phase!=="game"||g.phase==="ready");}
@@ -48,7 +55,7 @@ for(const id of ["quiz","buzz","draw","impostor","ghost","carar"]){
  check(H.phase==="over","result");check(ps.every(p=>p.lastUi.screen==="result"),"result messages");msg(1,{t:"lobby"});check(H.phase==="lobby"&&H.online().every(p=>p.score===0),"return lobby");assert.deepEqual(errors,[]);
  total+=rounds;console.log(id+": PASS ("+rounds+" rounds)");
 }
-assert.equal(total,count===3?35:37);console.log(count+" players");console.log("Classic regression: 6/6 games, "+total+" rounds passed");
+assert.equal(total,26+(count<2?0:count<=3?count*2:count)+(count>=3?3:0));console.log(count+" players");console.log("Classic regression: "+played+" eligible games, "+total+" rounds passed");
 }
 
 // Exercise the actual decoder with old frames rather than regenerating their envelope.

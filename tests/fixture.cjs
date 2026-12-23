@@ -17,8 +17,9 @@ function fixture(localStorage, start=100000){
  const clear=n=>tasks.delete(n);
  const advance=()=>{const next=[...tasks].sort((a,b)=>a[1].at-b[1].at)[0];if(!next)throw Error("no pending timer");const [n,t]=next;clock=t.at;if(t.repeat)t.at+=t.ms;else tasks.delete(n);t.f()};
  const until=pred=>{for(let i=0;i<10000&&!pred();i++)advance();assert.ok(pred(),"timer limit")};
+ const frames=new Set();
  const win={HubNative:native,localStorage};
- const H=Function("window","document","HubNative","setTimeout","clearTimeout","setInterval","clearInterval","Date","console","requestAnimationFrame","cancelAnimationFrame",source+"\nreturn Hub;")(win,doc,native,(f,m)=>add(f,m),clear,(f,m)=>add(f,m,true),clear,{now:()=>clock},{error:e=>errors.push(String(e))},()=>++seq,()=>{});
+ const H=Function("window","document","HubNative","setTimeout","clearTimeout","setInterval","clearInterval","Date","console","requestAnimationFrame","cancelAnimationFrame",source+"\nreturn Hub;")(win,doc,native,(f,m)=>add(f,m),clear,(f,m)=>add(f,m,true),clear,{now:()=>clock},{error:e=>errors.push(String(e))},()=>{frames.add(++seq);return seq},id=>frames.delete(id));
  const event=ev=>win.onHubEvent(JSON.stringify(ev));
  const raw=(cid,m)=>event({t:"msg",cid,data:JSON.stringify(m)});
  const msg=(cid,m)=>{
@@ -26,6 +27,6 @@ function fixture(localStorage, start=100000){
    raw(cid,{v:2,...(p && m.t!=='hello'?{sid:p.sid,seq:p.received+1,round:p.lastUi?.seq}:{}),...m});
  };
  const join=(cid,id="d"+cid,extra={})=>msg(cid,{t:"hello",deviceId:id,name:"P"+cid,emoji:"🙂",pin:"123456",...extra});
- return {H,event,raw,msg,join,input:(p,m)=>msg(p.cid,{t:"input",...m}),until,errors,out,paired,kicked};
+ return {H,frames,tasks,event,raw,msg,join,input:(p,m)=>msg(p.cid,{t:"input",...m}),until,errors,out,paired,kicked};
 }
 module.exports = fixture;

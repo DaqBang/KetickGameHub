@@ -2,7 +2,11 @@
 Audit 2026-12-21, main `424505a9c9e66fca7125da9675d328b4447117d7`. [Masterplan](MASTERPLAN.md) · [Progress](PROGRESS.md).
 Status: OPEN = belum ditutup; PARTIAL = mitigasi ada, bukti/risiko masih tertunggak. Keutamaan ialah triage projek, bukan skor CVSS. Semua item RB ialah release blocker; merge pembangunan bukan pelepasan blocker. Sasaran fasa di bawah ialah cadangan penjadualan, bukan kelulusan kerja.
 
-## Fasa 9 · QR Instant Join
+## Fasa 10 · Ketick Classics Remastered
+
+[Simulasi Milestone B](docs/milestone-b.md) menguji susun atur, masa permainan dan pelepasan sumber. TD-07 masih memerlukan profil RAM, FPS, audio dan kamera pada WebView TV serta telefon sebenar. Uji nama panjang, seri, overscan, mod ringan dan pertukaran aplikasi pada peranti. Lima amaran lint tempatan kekal (TV 4, Controller 1). Semak semula sebelum release. Penangguhan peranti hanya untuk pembangunan. Semua gate komersial kekal.
+
+## Fasa 9 · QR Instant Join (merged PR #12)
 
 PARTIAL — [Ujian browser melalui pelayan JVM](docs/phase9-join.md) tidak membuktikan keserasian Android atau iPhone fizikal. Uji QR pada jarak TV sebenar, akses LAN Safari, perubahan IP, VPN, Wi-Fi tetamu, tidur dan sambung semula apabila pemilik bersedia. LAN memerlukan IPv4 yang boleh dicapai dan komunikasi antara klien. Semakan Host dan Origin tidak melindungi daripada pengintip LAN atau penukaran respons HTTP. RB-02 kekal terbuka untuk HTTP dan WebSocket.
 

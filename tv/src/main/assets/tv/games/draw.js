@@ -185,5 +185,5 @@ Hub.register({
     h.after(5000, () => { if (this.round === round) this.next(); });
   },
 
-  stop() { this.phase = 'done'; },
+  stop() { this.phase = 'done'; this.ctx = null; },
 });
