@@ -2,7 +2,11 @@
 Audit 2026-12-21, main `424505a9c9e66fca7125da9675d328b4447117d7`. [Masterplan](MASTERPLAN.md) · [Progress](PROGRESS.md).
 Status: OPEN = belum ditutup; PARTIAL = mitigasi ada, bukti/risiko masih tertunggak. Keutamaan ialah triage projek, bukan skor CVSS. Semua item RB ialah release blocker; merge pembangunan bukan pelepasan blocker. Sasaran fasa di bawah ialah cadangan penjadualan, bukan kelulusan kerja.
 
-## Fasa 10 · Ketick Classics Remastered
+## Fasa 11 · Godot
+
+TD-11 PARTIAL — [Neon Arena](docs/phase11-godot.md) dibina untuk TV. Semak kos APK debug universal (~114 MiB tempatan), cold start, memori dua proses, throttling WebView semasa Activity lain aktif, kitaran Binder/JNI, kematian proses dan pemulihan fokus Back. Enam amaran lint tempatan meliputi Wi-Fi, orientasi, banner dan backup. Semak semula pengecualian SystemFacade jika menaik taraf AAR. Uji sokongan GLES, ABI, keserasian saiz halaman native dan pengedaran per ABI sebelum release. Pengesahan peranti ditangguh oleh pemilik. Signing produksi, audit lesen dan keselamatan akhir kekal wajib.
+
+## Fasa 10 · Ketick Classics Remastered (merged PR #13)
 
 [Simulasi Milestone B](docs/milestone-b.md) menguji susun atur, masa permainan dan pelepasan sumber. TD-07 masih memerlukan profil RAM, FPS, audio dan kamera pada WebView TV serta telefon sebenar. Uji nama panjang, seri, overscan, mod ringan dan pertukaran aplikasi pada peranti. Lima amaran lint tempatan kekal (TV 4, Controller 1). Semak semula sebelum release. Penangguhan peranti hanya untuk pembangunan. Semua gate komersial kekal.
 

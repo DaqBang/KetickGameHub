@@ -2,6 +2,14 @@ package com.ketick.gamehub.tv
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.ActivityManager
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.os.Messenger
+import android.os.Message
+import android.os.RemoteException
+import android.os.SystemClock
 import android.content.Context
 import android.graphics.Color
 import android.net.nsd.NsdManager
@@ -219,7 +227,82 @@ class MainActivity : Activity() {
         )
     }
 
+    // Only this activity launches children. A late result cannot close the next generation.
+    private fun requestFor(id: Int) = 1 + id % 65534
+    private val ui = Handler(Looper.getMainLooper())
+    private var child: Messenger? = null
+    private val timeout = Runnable {
+        if (engine.state == EngineState.STARTING) {
+            closeArena()
+            engine.ended(engine.generation, true)
+        }
+    }
+    private val events by lazy {
+        Messenger(Handler(Looper.getMainLooper()) { event ->
+            if (event.arg1 == engine.generation && !isDestroyed) {
+                when (event.what) {
+                    ATTACH -> if (engine.state == EngineState.STARTING) child = event.replyTo
+                              else runCatching { event.replyTo.send(Message.obtain(null, STOP)) }
+                    READY -> engine.ready(event.arg1)
+                    PAUSE -> engine.pause()
+                    RESUME -> engine.resume()
+                }
+            }
+            true
+        })
+    }
+
+    private fun closeArena() {
+        try { child?.send(Message.obtain(null, STOP)) } catch (_: RemoteException) { }
+        finishActivity(requestFor(engine.generation))
+    }
+
+    private fun launchArena(id: Int) {
+        startActivityForResult(Intent(this, ArenaActivity::class.java)
+            .putExtra("launcher", events).putExtra("id", id), requestFor(id))
+        ui.postDelayed(timeout, 20000)
+    }
+
+    private fun engineEvent(id: Int, status: String) {
+        ui.removeCallbacks(timeout)
+        if (status == "closed" || status == "failed") {
+            child = null
+            if (!isDestroyed) web.requestFocus()
+        }
+        if (!isDestroyed) emit(JSONObject().put("t", "engine").put("id", id).put("status", status))
+    }
+
+    private val engine: ArenaAdapter = ArenaAdapter(
+        supported = {
+            val am = getSystemService(ACTIVITY_SERVICE) as ActivityManager
+            am.isLowRamDevice == false && am.deviceConfigurationInfo.reqGlEsVersion >= 0x30000 &&
+                try {
+                    assets.open("project.godot").use { it.read() >= 0 }
+                } catch (_: java.io.IOException) { false }
+        },
+        start = ::launchArena,
+        deliver = { x, y ->
+            try {
+                child?.send(Message.obtain(null, MOVE, x, y).apply {
+                    data = Bundle().apply { putLong("at", SystemClock.elapsedRealtime()) }
+                })
+            } catch (_: RemoteException) { closeArena() }
+        },
+        close = ::closeArena,
+        notify = ::engineEvent
+    )
+
+    @Deprecated("Activity result")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == requestFor(engine.generation)) engine.ended(engine.generation, resultCode != RESULT_OK)
+    }
+
     inner class Bridge {
+        @JavascriptInterface fun launchArena(id: Int) = runOnUiThread { engine.launch(id) }
+        @JavascriptInterface fun moveArena(id: Int, x: Int, y: Int) = runOnUiThread { engine.move(id, x, y) }
+        @JavascriptInterface fun stopArena(id: Int) = runOnUiThread { engine.stop(id) }
+
         @JavascriptInterface
         fun send(cid: Int, json: String) {
             server?.sendTo(cid, json)
@@ -273,6 +356,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        engine.dispose()
+        ui.removeCallbacks(timeout)
         monitor.shutdownNow()
         join?.close()
         nsdListener?.let {

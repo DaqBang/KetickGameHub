@@ -108,7 +108,8 @@ const Lobby = {
         <h1>${g.name}</h1><div class="metadata">${this.meta(g)}</div></div>
       <div class="party-bar">${Neon.icon('team')} Multiplayer Lobby <small class="requirement" aria-live="polite"></small></div>
       <div id="roster"></div>
-      ${this.actions('<button class="secondary n-nav" data-page="library">'+Neon.icon('library')+' Change Game</button>')}
+      ${this.actions('<button class="secondary n-nav" data-page="library">'+Neon.icon('library')+' Change Game</button>' +
+        (window.HubNative.launchArena ? '<button class="secondary n-nav" data-key="arena">3D Demo</button>' : ''))}
     </section>`;
   },
   tune() {
@@ -162,6 +163,7 @@ const Lobby = {
         b.onclick = () => { this.select(h,id); this.go(h,'details'); };
       }
       if (pref) b.onclick = () => { $('#audioNote').textContent = ''; };
+      if (b.dataset.key==='arena') b.onclick = () => h.launchDemo();
       if (b.id==='launch') b.onclick = () => h.startGame(this.selected);
       if (b.dataset.key==='test') b.onclick = () => {
         $('#audioNote').textContent = Neon.prefs.mute ? 'Sound is muted.' : 'Sound test requested.';

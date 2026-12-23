@@ -16,6 +16,7 @@ val hasReleaseSigning = listOf(releaseStore, releaseStorePassword, releaseAlias,
 
 android {
     sourceSets["main"].java.srcDir("../shared/src/main/java")
+    packaging.jniLibs.useLegacyPackaging = true
     namespace = "com.ketick.gamehub.tv"
     compileSdk = 34
 
@@ -23,8 +24,8 @@ android {
         applicationId = "com.ketick.gamehub.tv"
         minSdk = 23
         targetSdk = 34
-        versionCode = 11
-        versionName = "0.2.9"
+        versionCode = 12
+        versionName = "0.3.0"
     }
 
     signingConfigs {
@@ -93,6 +94,8 @@ tasks.configureEach {
 }
 
 dependencies {
+    implementation("androidx.fragment:fragment:1.7.1")
+    implementation("org.godotengine:godot:4.4.1.stable")
     implementation("com.google.zxing:core:3.5.3")
     testImplementation("junit:junit:4.13.2")
     implementation("androidx.webkit:webkit:1.11.0")
@@ -114,3 +117,11 @@ tasks.named("preBuild") { dependsOn(browserAssets) }
 tasks.withType<Test>().configureEach {
     if (System.getenv("KETICK_PYTHON") != null) outputs.upToDateWhen { false }
 }
+
+// Raw text resources need no editor import or export template. Never ship .godot or test scripts.
+val arenaAssets = tasks.register<Sync>("arenaAssets") {
+    from("../godot") { include("project.godot", "arena.tscn", "arena.gd", "GODOT-LICENSE.txt", "GODOT-COPYRIGHT.txt") }
+    into(layout.buildDirectory.dir("generated/arenaAssets"))
+}
+android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/arenaAssets"))
+tasks.named("preBuild") { dependsOn(arenaAssets) }

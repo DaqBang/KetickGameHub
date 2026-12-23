@@ -133,3 +133,10 @@
  .finish{gap:7px}
  .finish .n-action{padding:8px 22px}
 }
+
+.pilot{display:flex;align-items:center;justify-content:center;gap:9vmin;min-height:100%;text-align:center;background:radial-gradient(ellipse,#37146c88,transparent 72%);--size:min(41vmin,270px)}
+.pilot small{color:#00e5ff;letter-spacing:.18em}
+.pilot h2{font:italic 900 clamp(24px,7vmin,54px) Neon;margin:.25em 0}
+.pilot .stick{width:var(--size);flex:none;outline:1px solid #cd93ff;outline-offset:3vmin}
+.pilot .stick i{width:53%;height:53%;font-size:calc(var(--size)*.22)}
+@media(orientation:portrait){.pilot{flex-direction:column}}

@@ -61,7 +61,10 @@ const Hub = {
     this.renderPlayers();
   },
 
+  launchDemo() { Demo.launch(this); },
+
   checkpoint() {
+    if (this.phase === 'demo') return;
     try {
       const store = window.localStorage;
       if (!store) return;
@@ -119,6 +122,7 @@ const Hub = {
     this.sendRaw(cid, { t: 'paired', v: 2, sid: p.sid, token: p.sessionToken });
     this.toast(`${p.emoji} ${p.name} masuk`);
     this.welcomeAll();
+    if (this.phase === 'demo') return Demo.sync(this);
     if (this.phase === 'lobby') {
       this.lobbyUi();
     } else {
@@ -160,6 +164,7 @@ const Hub = {
     if (!p) return;
     this.toast(`${p.emoji} ${p.name} terputus`);
     this.welcomeAll();
+    if (this.phase === 'demo') return Demo.sync(this);
     if (this.phase === 'lobby') {
       this.lobbyUi();
     } else if (this.phase === 'game') {
@@ -359,6 +364,7 @@ const Hub = {
   },
 
   renderPlayers() {
+    if (this.phase === 'demo') return;
     if (this.phase === 'lobby') return Lobby.players(this);
     Arena.board(this.players.slice().sort((a,b)=>b.score-a.score),this.host());
   },

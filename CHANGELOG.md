@@ -1,7 +1,13 @@
 # Changelog — KetickGameHub
 Rekod retrospektif 2026-12-21 daripada sejarah pembangunan, commit, PR dan CI. Versi -dev ialah debug development, bukan production release. [Progress](PROGRESS.md) · [Technical debt](TECHNICAL_DEBT.md).
 
-## 0.2.9-dev — Fasa 10 Ketick Classics Remastered (dalam semakan)
+## 0.3.0-dev — Fasa 11 Godot Integration (dalam semakan)
+
+- TV dan Controller menggunakan versionCode 12. Party Play melancarkan [Neon Arena](docs/phase11-godot.md) dengan Godot 4.4.1 Compatibility dan kamera orang ketiga.
+- Hos menggerakkan robot dengan joystick APK atau browser melalui sesi v2 sedia ada. Input dihentikan apabila pause, bertukar hos atau sampel luput. Tiada perubahan ID atau peraturan Classic.
+- CI menguji Godot headless, input, lifecycle dan aset native APK. Bukti desktop dan binaan Android direkod berasingan daripada ujian peranti tertangguh.
+
+## 0.2.9-dev — Fasa 10 Ketick Classics Remastered (merged PR #13)
 
 - Kedua-dua APK menggunakan versionCode 11. Enam Classic berkongsi HUD, kedudukan langsung, intro, kira detik, audio tempatan dan podium yang menghormati seri.
 - Paparan keputusan Smart Controller, peta Racing dan pelepasan sumber lukisan, video dan audio dikemas kini. Masa, skor, had pemain dan protokol v2 dikekalkan.
