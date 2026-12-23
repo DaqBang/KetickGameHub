@@ -62,6 +62,7 @@ const Hub = {
   },
 
   launchDemo() { Demo.launch(this); },
+  launchKart() { Kart.launch(this); },
 
   checkpoint() {
     if (this.phase === 'demo') return;

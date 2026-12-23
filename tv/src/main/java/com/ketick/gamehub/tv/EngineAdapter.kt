@@ -92,3 +92,33 @@ class StickSample {
         return if (now - sample.at in 0L..300L) sample.value else 0
     }
 }
+
+// Slot assignment lives in the TV session layer. Never accept a player id from the wire.
+class KartSamples {
+    private val values = IntArray(8)
+    private val updated = LongArray(8)
+
+    @Synchronized fun update(slot: Int, packed: Int, at: Long) {
+        if (slot !in values.indices || at < updated[slot] || !valid(packed)) return
+        updated[slot] = at
+        values[slot] = packed
+    }
+
+    @Synchronized fun read(slot: Int, now: Long): Int =
+        if (slot in values.indices && now - updated[slot] in 0L..250L) values[slot] else 0
+
+    @Synchronized fun clear(now: Long) {
+        values.fill(0)
+        updated.fill(now)
+    }
+
+    companion object {
+        // Zero means disconnected or expired. Connected values encode steering and pedal.
+        fun valid(value: Int) = value == 0 || (value shr 2 in 1..201 && value and 3 in 0..2)
+        fun pack(steer: Int, pedal: Int): Int? = when {
+            steer !in -100..100 || pedal !in -1..2 -> null
+            pedal == 2 -> 0
+            else -> ((steer + 101) shl 2) + pedal + 1
+        }
+    }
+}

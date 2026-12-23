@@ -24,8 +24,8 @@ android {
         applicationId = "com.ketick.gamehub.tv"
         minSdk = 23
         targetSdk = 34
-        versionCode = 13
-        versionName = "0.3.1"
+        versionCode = 14
+        versionName = "0.3.2"
     }
 
     signingConfigs {
@@ -106,7 +106,7 @@ dependencies {
 val browserAssets = tasks.register<Sync>("browserAssets") {
     into(layout.buildDirectory.dir("generated/joinAssets"))
     from("../controller/src/main/assets/ctrl") {
-        include("input.js", "motion.js", "smart.js", "ctrl.js", "ar.js", "carar.js", "ctrl.css", "mobile.css", "smart.css")
+        include("input.js", "motion.js", "smart.js", "kart.js", "ctrl.js", "ar.js", "carar.js", "ctrl.css", "mobile.css", "smart.css")
         into("join")
     }
 }
@@ -120,7 +120,7 @@ tasks.withType<Test>().configureEach {
 
 // Raw text resources need no editor import or export template. Never ship .godot or test scripts.
 val arenaAssets = tasks.register<Sync>("arenaAssets") {
-    from("../godot") { include("project.godot", "arena.tscn", "arena.gd", "GODOT-LICENSE.txt", "GODOT-COPYRIGHT.txt") }
+    from("../godot") { include("project.godot", "arena.tscn", "arena.gd", "kart.gd", "race.gd", "race_hud.gd", "GODOT-LICENSE.txt", "GODOT-COPYRIGHT.txt") }
     into(layout.buildDirectory.dir("generated/arenaAssets"))
 }
 android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/arenaAssets"))

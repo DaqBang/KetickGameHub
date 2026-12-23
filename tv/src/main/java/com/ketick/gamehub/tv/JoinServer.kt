@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.ScheduledThreadPoolExecutor
 
 internal object JoinPolicy {
-    private val files = listOf("browser.js", "ctrl.js", "input.js", "motion.js", "smart.js", "ar.js", "carar.js",
+    private val files = listOf("browser.js", "ctrl.js", "input.js", "motion.js", "smart.js", "kart.js", "ar.js", "carar.js",
         "ctrl.css", "mobile.css", "smart.css").associate { "/$it" to "join/$it" } +
         (listOf("neon.css", "neon.js", "700-normal.woff2", "900-italic.woff2") +
             listOf("quiz","buzz","draw","impostor","ghost","carar").map { "covers/$it.webp" })

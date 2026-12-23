@@ -44,6 +44,19 @@ func block(parent: Node, pos: Vector3, size: Vector3, color: Color, lit := false
 	return visual
 
 func _ready() -> void:
+	var config := ""
+	if OS.has_feature("android") and Engine.has_singleton("KetickInput"):
+		bridge = Engine.get_singleton("KetickInput")
+		config = bridge.kartConfig()
+	elif "--kart" in OS.get_cmdline_user_args():
+		config = '{"names":["Pilot"]}'
+	if not config.is_empty():
+		set_physics_process(false)
+		set_process(false)
+		for unused in [hero,suit,camera,stats,axes_label]:
+			unused.free()
+		add_child(preload("res://kart.gd").new(JSON.parse_string(config),bridge))
+		return
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
 	sun.light_color = Color("b0ccff")

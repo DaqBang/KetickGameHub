@@ -231,6 +231,8 @@ class MainActivity : Activity() {
     private fun requestFor(id: Int) = 1 + id % 65534
     private val ui = Handler(Looper.getMainLooper())
     private var child: Messenger? = null
+    private var kartConfig = ""
+    private var slots = 0
     private val timeout = Runnable {
         if (engine.state == EngineState.STARTING) {
             closeArena()
@@ -243,6 +245,12 @@ class MainActivity : Activity() {
                 when (event.what) {
                     ATTACH -> if (engine.state == EngineState.STARTING) child = event.replyTo
                               else runCatching { event.replyTo.send(Message.obtain(null, STOP)) }
+                    STANDINGS -> if (slots > 0 && engine.state == EngineState.ACTIVE) {
+                        val rows = event.data.getString("rows")
+                        if (rows != null && rows.length <= 2048) {
+                            emit(JSONObject().put("t", "race").put("id", event.arg1).put("data", rows))
+                        }
+                    }
                     READY -> engine.ready(event.arg1)
                     PAUSE -> engine.pause()
                     RESUME -> engine.resume()
@@ -259,7 +267,7 @@ class MainActivity : Activity() {
 
     private fun launchArena(id: Int) {
         startActivityForResult(Intent(this, ArenaActivity::class.java)
-            .putExtra("launcher", events).putExtra("id", id), requestFor(id))
+            .putExtra("kart", kartConfig).putExtra("launcher", events).putExtra("id", id), requestFor(id))
         ui.postDelayed(timeout, 20000)
     }
 
@@ -267,6 +275,8 @@ class MainActivity : Activity() {
         ui.removeCallbacks(timeout)
         if (status == "closed" || status == "failed") {
             child = null
+            kartConfig = ""
+            slots = 0
             if (!isDestroyed) web.requestFocus()
         }
         if (!isDestroyed) emit(JSONObject().put("t", "engine").put("id", id).put("status", status))
@@ -299,6 +309,35 @@ class MainActivity : Activity() {
     }
 
     inner class Bridge {
+        @JavascriptInterface
+        fun launchKart(id: Int, config: String) = runOnUiThread {
+            if (engine.state != EngineState.IDLE || config.length > 1024) return@runOnUiThread
+            val names = runCatching { JSONObject(config).getJSONArray("names") }.getOrNull()
+            if (names == null || names.length() !in 1..8 ||
+                (0 until names.length()).any { names.optString(it).length !in 1..14 }) {
+                engineEvent(id, "failed")
+                return@runOnUiThread
+            }
+            slots = names.length()
+            kartConfig = config
+            engine.launch(id)
+        }
+
+        @JavascriptInterface
+        fun driveKart(id: Int, slot: Int, steer: Int, pedal: Int) {
+            val packed = KartSamples.pack(steer, pedal) ?: return
+            val stamp = SystemClock.elapsedRealtime()
+            runOnUiThread {
+                if (engine.state != EngineState.ACTIVE || id != engine.generation || slot !in 0 until slots)
+                    return@runOnUiThread
+                try {
+                    child?.send(Message.obtain(null, DRIVE, slot, packed).apply {
+                        data = Bundle().apply { putLong("at", stamp) }
+                    })
+                } catch (_: RemoteException) { closeArena() }
+            }
+        }
+
         @JavascriptInterface fun launchArena(id: Int) = runOnUiThread { engine.launch(id) }
         @JavascriptInterface fun moveArena(id: Int, x: Int, y: Int) = runOnUiThread { engine.move(id, x, y) }
         @JavascriptInterface fun stopArena(id: Int) = runOnUiThread { engine.stop(id) }

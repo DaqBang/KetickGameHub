@@ -151,7 +151,7 @@ with sync_playwright() as driver, ExitStack() as stack:
     # Five originless native protocol clients fill the same eight seats.
     native = []
     for name in ['Ana','Kai','Luna','Zara','Nina']:
-        client = stack.enter_context(connect(ws+'/',proxy=None))
+        client = stack.enter_context(connect(ws+'/',proxy=None,max_queue=128))
         client.send(json.dumps(dict(t='hello',v=2,name=name,emoji='🐼',pin='123456',deviceId=name)))
         native.append(client)
     until(tv,'Hub.online().length===8')
@@ -180,6 +180,37 @@ with sync_playwright() as driver, ExitStack() as stack:
     for x,y in tv.evaluate("samples"):
         print("stick",x,y,flush=True)
     assert tv.evaluate("Hub.online().length===8")
+    tv.evaluate('Hub.backToLobby()')
+    host.wait_for_selector('.tabs')
+    # Three browser drivers share the grid with five native protocol clients.
+    tv.evaluate("""() => {
+        window.drives=[];
+        HubNative.launchKart=HubNative.launchArena;
+        HubNative.driveKart=(id,slot,x,pedal)=>drives.push([slot,x,pedal]);
+        Hub.launchKart();
+    }""")
+    for index,driver_phone in enumerate(players):
+        driver_phone.wait_for_selector('.gas')
+        assert driver_phone.evaluate('S.ui.slot')==index
+        driver_phone.locator('.gas').dispatch_event('pointerdown', dict(pointerId=13,pointerType='touch'))
+    until(tv,'new Set(drives.filter(v=>v[2]===1).map(v=>v[0])).size===3')
+    # Consume the native clients' lobby/UI frames before closing. Otherwise a
+    # full receive queue blocks close() and stalls the Playwright heartbeat pump.
+    for slot,client in enumerate(native,3):
+        sid = None
+        while True:
+            packet = json.loads(client.recv(timeout=3))
+            if packet['t']=='paired':
+                sid = packet['sid']
+            if packet.get('screen')=='kart':
+                break
+        assert sid and packet['slot']==slot
+        client.send(json.dumps(dict(t='input',v=2,sid=sid,seq=1,round=packet['seq'],
+                                    drive=[slot,1,tv.evaluate('Demo.now()')])))
+    until(tv,'new Set(drives.filter(v=>v[2]===1).map(v=>v[0])).size===8')
+    for driver_phone in players:
+        driver_phone.locator('.gas').dispatch_event('pointercancel', dict(pointerId=13))
+    until(tv,'[0,1,2].every(i=>drives.filter(v=>v[0]===i).at(-1)[2]===0)')
     tv.evaluate('Hub.backToLobby()')
     host.wait_for_selector('.tabs')
     for client in native:
@@ -223,7 +254,8 @@ with sync_playwright() as driver, ExitStack() as stack:
     leader.tap('[data-id=draw]')
     leader.tap('.spotlight button')
     until(tv,"Hub.game?.id==='draw'")
-    drawer = players[tv.evaluate('Hub.players.indexOf(Hub.game.drawer)')]
+    draw_sid = tv.evaluate('Hub.game.drawer.sid')
+    drawer = next(p for p in players if p.evaluate('sid=>S.sid===sid', draw_sid))
     drawer.tap('.choice',strict=False)
     drawer.wait_for_selector('#pad')
     drawer.set_viewport_size(dict(width=844,height=390))

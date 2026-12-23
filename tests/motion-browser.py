@@ -22,6 +22,11 @@ def until(page,expression):
     raise AssertionError((expression,errors))
 
 
+# Replay one authoritative Godot time-trial snapshot without issuing a fresh input revision.
+simulation = subprocess.run([os.environ['KETICK_GODOT'],'--path','godot','--headless','--script','res://race_test.gd'],
+                            check=True,capture_output=True,text=True,timeout=60)
+snapshot = next(line[5:] for line in simulation.stdout.splitlines() if line.startswith('SNAP '))
+
 frames = json.loads(Path("controller/build/motion/trace.json").read_text())
 server = ThreadingHTTPServer(('127.0.0.1',0),Handler)
 Thread(target=server.serve_forever,daemon=True).start()
@@ -72,7 +77,7 @@ with sync_playwright() as driver:
             assert phone.evaluate("centered")
         phone.wait_for_timeout(140)
         if i==2:
-            assert '50.0 Hz' in phone.inner_text('.meters')
+            until(phone,"document.querySelector('.meters').innerText.includes('50.0 Hz')")
         if capture:
             phone.screenshot(path='docs/motion/'+name+'.png')
     for w,h in [(844,390),(390,844)]:
@@ -101,6 +106,40 @@ with sync_playwright() as driver:
     tv.evaluate("Hub.backToLobby()")
     phone.wait_for_selector('.tabs')
     assert not phone.evaluate('active')
+    tv.evaluate("""() => {
+        window.drives=[];
+        HubNative.launchKart=HubNative.launchArena;
+        HubNative.driveKart=(id,slot,x,pedal)=>drives.push([slot,x,pedal]);
+        Lobby.go(Hub,'team');
+    }""")
+    tv.click('[data-key=kart]')
+    phone.wait_for_selector('.kartpad')
+    tv.evaluate("data=>Hub.onEvent({t:'race',id:Demo.generation,data})",snapshot)
+    until(phone,"document.querySelector('#kState').textContent==='RACE'")
+    for w,h in [(390,844),(844,390)]:
+        phone.set_viewport_size(dict(width=w,height=h))
+        phone.wait_for_timeout(150)
+        assert phone.evaluate("""[...document.querySelectorAll('.wheel,.gas,.brake,.kartbar,.ktilt')].every(e=>{
+          const b=e.getBoundingClientRect();return b.width && b.top>=0 && b.bottom<=innerHeight+1 && b.right<=innerWidth+1 && b.left>=-1})""")
+        if os.getenv('UPDATE_KART'):
+            phone.screenshot(path=f'docs/kart/controller-{w}.png')
+    phone.click('.ktilt')
+    phone.locator('.gas').dispatch_event('pointerdown',dict(pointerId=9))
+    until(tv,'drives.some(([i,x,p])=>i===0&&x>40&&p===1)')
+    phone.locator('.brake').dispatch_event('pointerdown',dict(pointerId=10))
+    until(tv,'drives.at(-1)[2]===-1')
+    phone.evaluate("window.dispatchEvent(new Event('blur'))")
+    until(tv,'drives.at(-1)[2]===0 && drives.at(-1)[1]===0')
+    assert phone.evaluate('!active && !Touch.active.size')
+    wheel = phone.locator('.wheel').bounding_box()
+    phone.mouse.move(wheel['x']+wheel['width']*.15,wheel['y']+wheel['height']*.5)
+    phone.mouse.down()
+    until(tv,'drives.at(-1)[1]<-35')
+    phone.mouse.up()
+    until(tv,'drives.at(-1)[1]===0')
+    tv.evaluate('Hub.backToLobby()')
+    phone.wait_for_selector('.tabs')
+    assert phone.evaluate('!KartPad.receive && !S.cleanup')
     assert not errors, errors
     browser.close()
 server.shutdown()

@@ -7,3 +7,6 @@ trap 'rm -f "$log"' EXIT
 timeout 45 "$engine" --headless --path godot --script res://verify.gd 2>&1 | tee "$log"
 grep -q '^PASS Godot' "$log"
 if grep -Eq 'ERROR|leaked' "$log"; then exit 1; fi
+timeout 60 "$engine" --headless --path godot --script res://race_test.gd 2>&1 | tee "$log"
+grep -q '^PASS Kart' "$log"
+if grep -Eq 'ERROR|leaked' "$log"; then exit 1; fi
