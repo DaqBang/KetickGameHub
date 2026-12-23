@@ -22,6 +22,15 @@ for module in ("tv", "controller"):
     with ZipFile(folder / artifact["outputFile"]) as apk:
         assets = Path(module, "src/main/assets")
         if module == 'tv':
+            for name in ('project.godot','arena.gd','arena.tscn','GODOT-LICENSE.txt','GODOT-COPYRIGHT.txt'):
+                if apk.read('assets/'+name) != Path('godot',name).read_bytes():
+                    raise SystemExit(f'Stale arena asset {name}')
+            for abi in ('arm64-v8a','armeabi-v7a','x86','x86_64'):
+                for library in ('libgodot_android.so','libc++_shared.so'):
+                    if not apk.getinfo(f'lib/{abi}/{library}').file_size:
+                        raise SystemExit(f'Empty native library {abi}/{library}')
+            if any(f in apk.namelist() for f in ('assets/verify.gd', 'assets/capture.gd')):
+                raise SystemExit('Unexpected Godot development scripts')
             shared = Path('controller/src/main/assets/ctrl')
             for name in ('input.js','smart.js','ctrl.js','ar.js','carar.js','ctrl.css','mobile.css','smart.css'):
                 if apk.read('assets/join/'+name) != (shared/name).read_bytes():

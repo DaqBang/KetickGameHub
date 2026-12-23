@@ -27,6 +27,6 @@ function fixture(localStorage, start=100000){
    raw(cid,{v:2,...(p && m.t!=='hello'?{sid:p.sid,seq:p.received+1,round:p.lastUi?.seq}:{}),...m});
  };
  const join=(cid,id="d"+cid,extra={})=>msg(cid,{t:"hello",deviceId:id,name:"P"+cid,emoji:"🙂",pin:"123456",...extra});
- return {H,frames,tasks,event,raw,msg,join,input:(p,m)=>msg(p.cid,{t:"input",...m}),until,errors,out,paired,kicked};
+ return {H,native,frames,tasks,event,raw,msg,join,input:(p,m)=>msg(p.cid,{t:"input",...m}),until,errors,out,paired,kicked};
 }
 module.exports = fixture;

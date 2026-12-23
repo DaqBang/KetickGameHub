@@ -306,7 +306,7 @@ function renderTop() {
   link.textContent = S.sid ? '● Online' + (S.rtt == null ? '' : ` · ${S.rtt} ms`) : 'Pairing…';
   document.querySelector('.top').style.setProperty('--c', y.color);
   document.getElementById('hb').classList.toggle('hidden', !y.isHost);
-  const inGame = S.ui && S.ui.state === 'game';
+  const inGame = S.ui && ['game','demo'].includes(S.ui.state);
   document.getElementById('bAbort').classList.toggle('hidden', !(y.isHost && inGame && S.ui.screen !== 'result'));
 }
 
@@ -320,6 +320,24 @@ function renderUi(u) {
 
 // ---------- Skrin ----------
 const SCREENS = {
+  pilot(u,box) {
+    box.innerHTML = `<div class="pilot"><section><small>KETICK · 3D DEMO</small><h2>Neon Arena</h2>
+      <p>Seret untuk bergerak</p></section>${Smart.stick}</div>`;
+    let vector = [0,0], pulse;
+    const transmit = () => send({t:'input',move:vector},u);
+    Touch.stick(box.querySelector('.stick'),(x,y)=>{
+      vector = [Math.round(100*x),Math.round(100*y)];
+      if (!x && !y) {
+        clearInterval(pulse);
+        pulse = null;
+        transmit();
+      } else if (!pulse) {
+        transmit();
+        pulse = setInterval(transmit,60);
+      }
+    });
+    S.cleanup = () => clearInterval(pulse);
+  },
   wait(u, box) {
     box.innerHTML = `<div class="center"><div class="icon-xl">${esc(u.icon || '⏳')}</div>
       <div class="big" style="font-size:28px">${esc(u.title || 'Tunggu…')}</div>

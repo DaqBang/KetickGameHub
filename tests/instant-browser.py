@@ -163,6 +163,24 @@ with sync_playwright() as driver, ExitStack() as stack:
     assert 'penuh' in ninth.inner_text('#err')
     capture(ninth,'rejected')
     assert tv.evaluate('Hub.online().length===8')
+    # Real WebSocket and browser touch through the v2 gate, with the Android sink instrumented.
+    tv.evaluate("""() => {
+        window.samples=[];
+        HubNative.launchArena=id=>Hub.onEvent({t:'engine',id,status:'active'});
+        HubNative.stopArena=()=>{};
+        HubNative.moveArena=(id,x,y)=>samples.push([x,y]);
+        Hub.launchDemo();
+    }""")
+    stick = host.locator('.pilot .stick')
+    stick.wait_for()
+    rect = stick.bounding_box()
+    host.touchscreen.tap(rect['x']+rect['width']*0.8,rect['y']+rect['height']*0.5)
+    until(tv,'samples.some(([x])=>x>30) && samples.at(-1)[0]===0')
+    for x,y in tv.evaluate("samples"):
+        print("stick",x,y,flush=True)
+    assert tv.evaluate("Hub.online().length===8")
+    tv.evaluate('Hub.backToLobby()')
+    host.wait_for_selector('.tabs')
     for client in native:
         client.close()
     until(tv,'Hub.online().length===3')

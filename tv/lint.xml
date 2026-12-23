@@ -1,0 +1,7 @@
+<lint>
+    <!-- The AAR contains an unused expansion downloader. Its service is removed in
+         the merged manifest. Do not add notification permissions to the offline TV. -->
+    <issue id="NotificationPermission">
+        <ignore regexp="usage from com\.google\.android\.vending\.expansion\.downloader\.SystemFacade" />
+    </issue>
+</lint>

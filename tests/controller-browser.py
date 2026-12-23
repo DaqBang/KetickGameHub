@@ -146,6 +146,26 @@ with sync_playwright() as driver:
         check(phone,game+'-result')
         tv.evaluate('Hub.backToLobby()')
         host.wait_for_selector('#ui[data-screen=menu],#ui[data-screen=wait]')
+    tv.evaluate("""() => {
+        window.moves=[];
+        HubNative.launchArena=id=>Hub.onEvent({t:'engine',id,status:'active'});
+        HubNative.stopArena=()=>{};
+        HubNative.moveArena=(id,x,y)=>moves.push([x,y]);
+        Lobby.go(Hub,'team');
+    }""")
+    tv.click('[data-key=arena]')
+    pilot = next(p for p in phones if p.evaluate("S.you.isHost"))
+    pilot.wait_for_selector('.pilot .stick')
+    check(pilot,'pilot')
+    box = pilot.locator('.pilot .stick').bounding_box()
+    pilot.mouse.move(box['x']+box['width']*.85,box['y']+box['height']*.5)
+    pilot.mouse.down()
+    until(tv,'moves.some(([x])=>x>40)')
+    pilot.mouse.up()
+    until(tv,'moves.at(-1).every(v=>v===0)')
+    tv.evaluate('Hub.backToLobby()')
+    pilot.wait_for_selector('.tabs')
+    assert pilot.evaluate('!S.cleanup && !Touch.active.size')
     assert not errors, errors
     browser.close()
 server.shutdown()

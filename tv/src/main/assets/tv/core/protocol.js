@@ -3,6 +3,7 @@
 const HubProtocol = Object.freeze({
   handleEvent(h, ev) {
     if (!ev || typeof ev !== 'object' || Array.isArray(ev)) return;
+    if (ev.t === 'engine') return Demo.event(h,ev);
     if (ev.t === 'info') return h.updateInfo(ev);
     if (!Number.isSafeInteger(ev.cid) || ev.cid < 0) return;
     if (ev.t === 'close') return h.onClose(ev.cid);
@@ -39,6 +40,7 @@ const HubProtocol = Object.freeze({
       if (p === h.host() && h.phase !== 'lobby') h.backToLobby();
       return;
     }
+    if (m.t === 'input' && h.phase === 'demo') return Demo.input(h,p,m);
     if (m.t === 'input' && h.phase === 'game' && h.game && h.game.onInput) {
       try { h.game.onInput(p, m); } catch (e) { reportFault('protocol'); }
     }

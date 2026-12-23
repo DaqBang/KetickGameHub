@@ -100,10 +100,21 @@ class JoinTest {
                     }
                 }
                 writer.start()
+                // Substitute in-memory delivery for Android Binder. The launcher and scene
+                // formats here are the production ArenaAdapter and StickSample implementations.
+                val frames = mutableListOf<Int>()
+                val stick = StickSample()
+                val engine = ArenaAdapter({ true }, {}, { x, y ->
+                    stick.update(x, y, 100)
+                    frames.add(stick.read(100))
+                }, {}, { _, _ -> })
+                engine.launch(1)
+                engine.ready(1)
                 process.inputStream.bufferedReader().forEachLine {
                     val command = it.split(" ", limit=3)
                     val id = command[1].toInt()
                     when (command[0]) {
+                        "stick" -> engine.move(1, id, command[2].toInt())
                         "send" -> game.sendTo(id, command[2])
                         "confirm" -> game.confirmPairing(id)
                         "kick" -> game.kick(id)
@@ -112,6 +123,20 @@ class JoinTest {
                 }
                 assertEquals(0,process.waitFor())
                 writer.join(1500)
+                engine.dispose()
+                val right = frames.first { it shr 8 > 130 }
+                assertEquals(25700, frames.last())
+                System.getenv("KETICK_GODOT")?.let { binary ->
+                    val replay = ProcessBuilder(binary, "--headless", "--path", "../godot",
+                        "--script", "res://verify.gd", "--", right.toString(), frames.last().toString())
+                        .redirectErrorStream(true).start()
+                    try {
+                        assertTrue(replay.waitFor(30, TimeUnit.SECONDS))
+                        val log = replay.inputStream.bufferedReader().readText()
+                        assertEquals(log, 0, replay.exitValue())
+                        assertTrue(log, "PASS Smart Controller movement" in log && "ERROR" !in log)
+                    } finally { replay.destroyForcibly() }
+                }
             } finally { process.destroy() }
         } finally {
             web.close()

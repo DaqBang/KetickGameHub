@@ -14,3 +14,4 @@ keystore.properties
 
 # Python browser-test helpers
 __pycache__/
+/godot/.godot/

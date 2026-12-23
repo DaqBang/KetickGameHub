@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+engine="${GODOT:-godot}"
+[[ "$("$engine" --version)" == 4.4.1.stable.official.49a5bc7b6* ]]
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+timeout 45 "$engine" --headless --path godot --script res://verify.gd 2>&1 | tee "$log"
+grep -q '^PASS Godot' "$log"
+if grep -Eq 'ERROR|leaked' "$log"; then exit 1; fi
