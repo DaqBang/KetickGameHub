@@ -110,9 +110,11 @@ with sync_playwright() as driver:
         window.drives=[];
         HubNative.launchKart=HubNative.launchArena;
         HubNative.driveKart=(id,slot,x,pedal)=>drives.push([slot,x,pedal]);
-        Lobby.go(Hub,'team');
+        HubNative.hardwareReport=()=>JSON.stringify({ready:true,ultra:true,summary:'Ultra Lite'});
+        Lobby.go(Hub,'library');
     }""")
-    tv.click('[data-key=kart]')
+    tv.click('[data-id=kart3d]')
+    tv.click('#launch')
     phone.wait_for_selector('.kartpad')
     tv.evaluate("data=>Hub.onEvent({t:'race',id:Demo.generation,data})",snapshot)
     until(phone,"document.querySelector('#kState').textContent==='RACE'")
@@ -144,11 +146,13 @@ with sync_playwright() as driver:
         tv.evaluate("""() => {
             window.actions=[];
             HubNative.playAction=(id,slot,v)=>actions.push([slot,v]);
-            Lobby.go(Hub,'team');
+            HubNative.hardwareReport=()=>JSON.stringify({ready:true,ultra:true,summary:'Ultra Lite'});
+            Lobby.go(Hub,'library');
         }""")
-        assert tv.evaluate("""[...document.querySelectorAll('.party .actions button')].every(e=>{
+        assert tv.evaluate("""[...document.querySelectorAll('.shelf .rail button')].every(e=>{
             const b=e.getBoundingClientRect();return b.width && b.left>=0 && b.right<=innerWidth && b.bottom<=innerHeight})""")
-        tv.click('[data-key='+game+']')
+        tv.click('[data-id='+game+']')
+        tv.click('#launch')
         phone.wait_for_selector('.surface')
         def state(epoch):
             tv.evaluate("""([game,epoch])=>Hub.onEvent({t:'race',id:Demo.generation,data:JSON.stringify(

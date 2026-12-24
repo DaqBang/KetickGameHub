@@ -27,7 +27,7 @@ const Demo = {
     if (h.phase !== 'demo' || ev.id !== this.generation) return;
     if (ev.status==='failed' || ev.status==='closed') {
       h.backToLobby();
-      if (ev.status==='failed') h.toast('3D unavailable · Check memory and OpenGL ES 3 support');
+      if (ev.status==='failed') h.toast(ev.reason || 'Godot initialization failed. Open Hardware Diagnostics.');
     } else if (ev.status==='paused' || ev.status==='active') {
       this.active = ev.status==='active';
       this.sync(h);

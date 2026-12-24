@@ -151,7 +151,7 @@ with sync_playwright() as driver:
         HubNative.launchArena=id=>Hub.onEvent({t:'engine',id,status:'active'});
         HubNative.stopArena=()=>{};
         HubNative.moveArena=(id,x,y)=>moves.push([x,y]);
-        Lobby.go(Hub,'team');
+        Lobby.go(Hub,'tune');
     }""")
     tv.click('[data-key=arena]')
     pilot = next(p for p in phones if p.evaluate("S.you.isHost"))

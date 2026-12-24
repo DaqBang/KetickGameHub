@@ -25,16 +25,32 @@ class ArenaAdapter(
     var generation = 0
         private set
 
+    var cause: EngineFailure? = null
+        private set
+
+    fun fail(id: Int, reason: EngineFailure) {
+        if (generation != id || state !in listOf(EngineState.STARTING, EngineState.ACTIVE, EngineState.PAUSED)) return
+        cause = reason
+        ended(id, true)
+    }
+
+    fun expireStartup() {
+        if (state != EngineState.STARTING) return
+        close()
+        fail(generation, EngineFailure.TIMEOUT)
+    }
+
     override fun available() = state == EngineState.IDLE && supported()
 
     override fun launch(id: Int) {
+        cause = null
         if (id <= generation || !available()) return notify(id, "failed")
         generation = id
         state = EngineState.STARTING
         try {
             start(id)
         } catch (_: RuntimeException) {
-            ended(id, true)
+            fail(id, EngineFailure.UNKNOWN)
         }
     }
 
@@ -64,6 +80,7 @@ class ArenaAdapter(
 
     fun ended(id: Int, failed: Boolean) {
         if (generation != id || state == EngineState.IDLE || state == EngineState.DISPOSED) return
+        if (failed && cause == null) cause = EngineFailure.CHILD
         state = EngineState.IDLE
         notify(id, if (failed) "failed" else "closed")
     }

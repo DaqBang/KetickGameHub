@@ -18,7 +18,7 @@ def check_launcher(tv):
         assert tv.locator('.console').get_attribute('data-screen') == name
 
     def check_size(name):
-        tv.wait_for_function("Array.from(document.images).every(i => i.complete && i.naturalWidth)")
+        tv.evaluate("async () => Promise.all(Array.from(document.images, image => image.decode()))")
         tv.evaluate("document.fonts.ready")
         # Focus and carousel transitions can start late on throttled browser tabs.
         tv.evaluate('''async () => {
@@ -80,19 +80,34 @@ def check_launcher(tv):
     screen('library')
     focus('quiz')
     press('ArrowRight')
+    assert tv.locator('.rail button').count()==9
     snapshot('library')
-    for key in ('draw','impostor','ghost','carar','quiz','buzz'):
+    for key in ('draw','impostor','ghost','carar','kart3d','bowl3d','hunt3d','quiz','buzz'):
         press('ArrowRight')
         focus(key)
         press('Enter')
         screen('details')
         focus('play')
-        assert tv.locator('.synopsis h1').inner_text() == tv.evaluate('Hub.registry.get(Lobby.selected).name')
+        assert tv.locator('.synopsis h1').inner_text() == tv.evaluate('Lobby.game(Hub).name')
+        if key.endswith('3d'):
+            assert 'Requires the Android TV app' in tv.inner_text('.synopsis')
+            press('Enter')
+            screen('details')
         check_size(key)
         if key == 'buzz':
             snapshot('details')
         press('Escape')
         focus(key)
+    for count in [6,3,9]:
+        press('ArrowUp')
+        press('ArrowRight' if count!=9 else 'ArrowLeft')
+        if count==9: press('ArrowLeft')
+        press('Enter')
+        assert tv.locator('.rail button').count()==count
+        check_size('filters')
+    for _ in range(5): press('ArrowLeft')
+    focus('buzz')
+    press('ArrowUp')
     press('ArrowUp')
     press('ArrowDown')
     press('ArrowDown')
@@ -100,6 +115,16 @@ def check_launcher(tv):
     screen('tune')
     focus('mute')
     snapshot('settings')
+    press('ArrowRight')
+    press('ArrowDown')
+    press('Enter')
+    screen('hardware')
+    focus('refresh')
+    press('Escape')
+    screen('tune')
+    press('ArrowUp')
+    focus('test')
+    press('ArrowLeft')
     press('ArrowRight')
     focus('test')
     for data, label in [

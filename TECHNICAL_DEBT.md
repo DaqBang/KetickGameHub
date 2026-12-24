@@ -2,7 +2,11 @@
 Audit 2026-12-21, main `424505a9c9e66fca7125da9675d328b4447117d7`. [Masterplan](MASTERPLAN.md) · [Progress](PROGRESS.md).
 Status: OPEN = belum ditutup; PARTIAL = mitigasi ada, bukti/risiko masih tertunggak. Keutamaan ialah triage projek, bukan skor CVSS. Semua item RB ialah release blocker; merge pembangunan bukan pelepasan blocker. Sasaran fasa di bawah ialah cadangan penjadualan, bukan kelulusan kerja.
 
-## Fasa 14 · Motion Sports dan Ghost Hunter 3D
+## Hotfix 14.1 · Sharp AQUOS-TVX19A · OPEN
+
+Classic berfungsi tetapi pemilik melaporkan pelancaran Godot gagal pada Android TV 11 v3000. RAM sekitar 1 GB belum disahkan. [Prosedur pengesahan dan dasar memori](docs/hardware-compatibility.md). Rekod bacaan sebenar, kejayaan atau kategori kegagalan, pulih ke Classic dan penggunaan memori berulang. Probe EGL kecil tidak menjamin surface sebenar atau kestabilan pemacu. Had memori memerlukan ukuran fizikal. Prestasi, Binder/JNI, signing produksi dan keselamatan akhir kekal terbuka.
+
+## Fasa 14 · Motion Sports dan Ghost Hunter 3D (merged PR #17)
 
 [Milestone C](docs/milestone-c.md) merangkumi bukti simulasi, render desktop dan binaan debug. Profilkan penggunaan GPU, RAM, haba dan kadar bingkai pada TV sebenar. Uji JNI, Binder, D-pad, pemulihan fokus, audio, haptik, ambang ayunan selamat, kepersisan AIM dan latensi lapan telefon. Tentukan pelarasan kuota koperatif dan masa giliran melalui ujian keluarga. Sesi aktif tidak disimpan selepas proses Godot mati. Selesaikan signing produksi, semakan keselamatan akhir dan migrasi Actions yang deprecated sebelum komersial. Ujian fizikal menunggu pemilik dan tidak menghalang merge pembangunan.
 

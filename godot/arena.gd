@@ -5,6 +5,7 @@ const GOLD = Color("ffb800")
 const PINK = Color("ff3d91")
 const VIOLET = Color("994bff")
 const INK = Color("171529")
+var ultra := false
 var hero := CharacterBody3D.new()
 var suit := Node3D.new()
 var camera := Camera3D.new()
@@ -20,7 +21,7 @@ func material(color: Color, lit: bool) -> StandardMaterial3D:
 	if not materials.has(key):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = color
-		if not lit:
+		if ultra or not lit:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		materials[key] = m
 	return materials[key]
@@ -48,16 +49,31 @@ func _ready() -> void:
 	if OS.has_feature("android") and Engine.has_singleton("KetickInput"):
 		bridge = Engine.get_singleton("KetickInput")
 		config = bridge.kartConfig()
+		ultra = bridge.ultraLite()
 	elif "--bowling" in OS.get_cmdline_user_args() or "--hunt" in OS.get_cmdline_user_args():
 		config = JSON.stringify({"names":["Nova"],"game":"bowl3d" if "--bowling" in OS.get_cmdline_user_args() else "hunt3d"})
 	elif "--kart" in OS.get_cmdline_user_args():
 		config = '{"names":["Pilot"]}'
+	ultra = ultra or "--ultra" in OS.get_cmdline_user_args()
+	if ultra:
+		# Android can ignore window-size flags. Render one 720p viewport and
+		# stretch its output instead of allocating a native 4K 3D target.
+		var window := get_window()
+		window.content_scale_size = Vector2i(1280,720)
+		window.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+		window.msaa_2d = Viewport.MSAA_DISABLED
+		window.msaa_3d = Viewport.MSAA_DISABLED
+		window.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+		Engine.max_fps = 30
 	if not config.is_empty():
 		set_physics_process(false)
 		set_process(false)
 		for unused in [hero,suit,camera,stats,axes_label]:
 			unused.free()
 		var opts = JSON.parse_string(config)
+		if ultra:
+			opts.ultra = true
+			opts.lite = true
 		if opts.get("game") in ["bowl3d","hunt3d"]:
 			add_child(preload("res://club.gd").new(opts,bridge))
 		else: add_child(preload("res://kart.gd").new(opts,bridge))
@@ -66,7 +82,9 @@ func _ready() -> void:
 	sun.rotation_degrees = Vector3(-48, -32, 0)
 	sun.light_color = Color("b0ccff")
 	sun.light_energy = 1.6
+	sun.shadow_enabled = false
 	add_child(sun)
+	sun.visible = not ultra
 	var env := Environment.new()
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("bca4ff")
@@ -138,6 +156,7 @@ func build_arena() -> void:
 			var x: float = side*(6.2+i*2)
 			block(self,Vector3(x,4,-16),Vector3(1,8,1),INK,true)
 			block(self,Vector3(x,4,-15.48),Vector3(0.22,7,0.04),VIOLET)
+	if ultra: return
 	for i in range(-15,16):
 		var height := 2 + (i*i*11+7*i+53)%7
 		block(self,Vector3(i*3,height*0.5,-35),Vector3(2.8,height,4),Color("241447"))
