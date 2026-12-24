@@ -14,7 +14,8 @@ Snapshot audit 2026-12-21. Kod main pada `424505a9c9e66fca7125da9675d328b4447117
 - Fasa 11, 0.3.0-dev (12) merged [PR #14](https://github.com/DaqBang/KetickGameHub/pull/14) pada 7fba31e. [CI main](https://github.com/DaqBang/KetickGameHub/actions/runs/51256589451) lulus sebelum Fasa 12. [Integrasi Godot, render desktop dan bukti ujian](docs/phase11-godot.md). Lulus 12 kitaran headless, 100 kitaran adapter, 14 ujian Node, 40 semakan keselamatan, 266 pusingan Classic, 15 ujian JVM dan kedua-dua APK debug. Lint tempatan 0 ralat dan 6 amaran. Ujian input menggunakan bridge simulasi bagi Binder. Runtime Android TV belum diuji.
 - Fasa 12, 0.3.1-dev (13) merged [PR #15](https://github.com/DaqBang/KetickGameHub/pull/15) pada 64afe98. [CI main](https://github.com/DaqBang/KetickGameHub/actions/runs/51264730744) lulus sebelum Fasa 13. [Motion Lab, API dan bukti sintetik](docs/phase12-motion.md). Tempatan lulus 21 ujian JVM, 16 ujian Node, 40 assertion keselamatan, 266 pusingan Classic, Chromium, Godot headless dan kedua-dua APK debug. Lint 0 ralat dan 6 amaran. Sensor fizikal belum diuji.
 - Fasa 13, 0.3.2-dev (14) merged [PR #16](https://github.com/DaqBang/KetickGameHub/pull/16) pada 2bdf27e. [CI main](https://github.com/DaqBang/KetickGameHub/actions/runs/51329196708) lulus sebelum Fasa 14. [Skyline Circuit, kawalan, bukti dan tangkapan skrin](docs/phase13-kart.md). Simulasi Godot meliputi 1–8 pelumba dan enam kitaran buka/tutup. Runtime TV fizikal belum diuji.
-- Fasa 14, 0.3.3-dev (15) dalam semakan. [Milestone C, bukti dan tangkapan skrin](docs/milestone-c.md). Motion Bowling dan Ghost Hunter 3D mempunyai simulasi 1–8 pemain hingga keputusan. Penilaian TV fizikal masih terbuka.
+- Fasa 14, 0.3.3-dev (15) merged [PR #17](https://github.com/DaqBang/KetickGameHub/pull/17) pada 12de594. [CI main](https://github.com/DaqBang/KetickGameHub/actions/runs/51334101955) lulus sebelum hotfix. [Milestone C, bukti dan tangkapan skrin](docs/milestone-c.md). Motion Bowling dan Ghost Hunter 3D mempunyai simulasi 1–8 pemain hingga keputusan. Penilaian TV fizikal masih terbuka.
+- Hotfix 14.1, 0.3.4-dev (16) dalam semakan. [Diagnostik, Ultra Lite dan perpustakaan sembilan permainan](docs/hardware-compatibility.md). Kegagalan pelancaran 3D pada Sharp AQUOS-TVX19A dilaporkan pemilik. Punca dan hasil hotfix pada TV belum disahkan.
 - Ujian peranti ditangguh sehingga pemilik bersedia. Merge pembangunan tidak memerlukannya. Bukti fizikal dan keselamatan produksi wajib sebelum komersial.
 
 | Fasa | Modul | Status |
@@ -32,7 +33,7 @@ Snapshot audit 2026-12-21. Kod main pada `424505a9c9e66fca7125da9675d328b4447117
 | 11 | Godot Integration | Merged PR #14 |
 | 12 | Motion Engine | Merged PR #15 |
 | 13 | Ketick Kart 3D | Merged PR #16 |
-| 14 | Motion Sports & Ghost Hunter | Dalam semakan |
+| 14 | Motion Sports & Ghost Hunter | Merged PR #17 |
 | 15 | Player Profile | Belum mula |
 | 16 | AI Game Director | Belum mula |
 | 17 | Family Tournament | Belum mula |

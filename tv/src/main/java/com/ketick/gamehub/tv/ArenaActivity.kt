@@ -13,18 +13,21 @@ internal const val RESUME = 4
 internal const val MOVE = 5
 internal const val STOP = 6
 internal const val DRIVE = 7
+internal const val LINK_ERROR = 10
+internal const val INIT_ERROR = 11
 internal const val ACTION = 9
 internal const val STANDINGS = 8
 
 // Only bounded kart controls and race telemetry cross the process boundary.
 class KetickInput(godot: Godot, private val stick: StickSample, private val karts: KartSamples,
-                  private val actions: ActionSamples, private val config: String, private val standings: (String) -> Unit,
+                  private val actions: ActionSamples, private val ultra: Boolean, private val config: String, private val standings: (String) -> Unit,
                   private val loaded: () -> Unit) : GodotPlugin(godot) {
     override fun getPluginName() = "KetickInput"
     override fun onMainBackPressed(): Boolean {
         activity?.finish()
         return true
     }
+    @UsedByGodot fun ultraLite() = ultra
     @UsedByGodot fun kartConfig() = config
     @UsedByGodot fun readAction(slot: Int) = actions.read(slot, SystemClock.elapsedRealtime())
     @UsedByGodot fun readKart(slot: Int) = karts.read(slot, SystemClock.elapsedRealtime())
@@ -65,13 +68,21 @@ class ArenaActivity : GodotActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        try {
+            super.onCreate(savedInstanceState)
+        } catch (error: LinkageError) {
+            report(LINK_ERROR)
+            throw error
+        } catch (error: RuntimeException) {
+            report(if (error.cause is LinkageError) LINK_ERROR else INIT_ERROR)
+            throw error
+        }
         try { parent?.binder?.linkToDeath(death, 0) } catch (_: RemoteException) { finish() }
         report(ATTACH)
     }
 
     override fun getHostPlugins(engine: Godot): Set<GodotPlugin> =
-        setOf(KetickInput(engine, stick, karts, actions, intent.getStringExtra("kart") ?: "",
+        setOf(KetickInput(engine, stick, karts, actions, intent.getBooleanExtra("ultra",false), intent.getStringExtra("kart") ?: "",
             { rows -> main.post { if (foreground) report(STANDINGS, rows) } }) {
             main.post {
                 setResult(RESULT_OK)

@@ -7,6 +7,7 @@ const GOLD = "ffbc23"
 const PINK = "ff388a"
 var sim: Sports
 var bridge: Object
+var ultra := false
 var cam := Camera3D.new()
 var hud := Hud.new()
 var models := []
@@ -27,6 +28,7 @@ var offline_demo := false
 func _init(config: Dictionary, plugin: Object):
 	sim = Sports.new(config.names,config.game=="bowl3d")
 	bridge = plugin
+	ultra = config.get("ultra",false)
 	lite = config.get("lite",false)
 	reduced = config.get("motion",false)
 	mute = config.get("mute",false)
@@ -37,20 +39,20 @@ func part(parent: Node, pos: Vector3, dims: Vector3, tint: String, shape := "box
 	match shape:
 		"orb":
 			mesh = SphereMesh.new()
-			mesh.radial_segments = 16
-			mesh.rings = 8
+			mesh.radial_segments = 10 if ultra else 16
+			mesh.rings = 5 if ultra else 8
 		"cone","tube":
 			mesh = CylinderMesh.new()
 			mesh.top_radius = 0.0 if shape=="cone" else 0.5
 			mesh.bottom_radius = 0.5
 			mesh.height = 1
-			mesh.radial_segments = 12
+			mesh.radial_segments = 8 if ultra else 12
 		_: mesh = BoxMesh.new()
 	if not mats.has(tint):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(tint)
 		m.roughness = 0.38
-		if tint in [SKY,GOLD,PINK,"bb88ff","fff5be"]:
+		if ultra or tint in [SKY,GOLD,PINK,"bb88ff","fff5be"]:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mats[tint] = m
 	obj.mesh = mesh
@@ -61,7 +63,7 @@ func part(parent: Node, pos: Vector3, dims: Vector3, tint: String, shape := "box
 	return obj
 
 func lane():
-	for x in [-6,0,6]:
+	for x in ([0] if ultra else [-6,0,6]):
 		part(stage,Vector3(x,-0.18,-8),Vector3(5.8,0.3,26),"170f3c")
 		for j in 9:
 			part(stage,Vector3(x+(j-4)*0.44,-0.06,-8),Vector3(0.437,0.12,26),["714789","885597"][j%2] if x==0 else "302460")
@@ -139,7 +141,9 @@ func _ready():
 	add_child(cam)
 	cam.current = true
 	var sun := DirectionalLight3D.new()
+	sun.shadow_enabled = false
 	add_child(sun)
+	sun.visible = not ultra
 	sun.rotation_degrees = Vector3(-38,-32,0)
 	sun.light_energy = 1.5
 	var env := Environment.new()
@@ -184,7 +188,7 @@ func results():
 	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 	cam.position = Vector3(0,4,11)
 	cam.look_at(Vector3(0,2,0))
-	for i in (12 if lite else 50):
+	for i in (0 if ultra else (12 if lite else 50)):
 		var light := part(self,Vector3(10*sin(i*44.0),3+4*cos(i*1.65),-4),Vector3(0.06,0.18,0.08),[SKY,PINK,GOLD][i%3])
 		light.rotation.z = i*0.7
 	for i in range(-5,6):

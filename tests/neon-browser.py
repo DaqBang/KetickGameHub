@@ -84,7 +84,7 @@ with sync_playwright() as driver:
         guest.fill('#pin', '123456')
         guest.click('.tv')
         guest.wait_for_selector('#me')
-    tv.wait_for_function("document.querySelectorAll('#roster .n-panel').length === 8")
+    tv.locator("#roster .n-panel").nth(7).wait_for()
     tv.wait_for_selector('#toast.show', state='hidden')
     capture(tv, 'players')
     assert tv.locator('#roster small').inner_text().strip() == 'HOST'
@@ -99,7 +99,7 @@ with sync_playwright() as driver:
     phone.wait_for_selector('.tabs')
     assert tv.evaluate("document.activeElement.dataset.key") == 'play'
     guest.click('#bQuit')
-    tv.wait_for_function("document.querySelector('#playerCount').textContent === '7 / 8 controllers'")
+    tv.locator("#playerCount",has_text="7 / 8 controllers").wait_for()
     assert tv.locator('#roster .vacant').count() == 1
     studio = page('showcase/', 1280, 850)
     studio.click('[data-id="draw"]')

@@ -2,7 +2,6 @@ package com.ketick.gamehub.tv
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.ActivityManager
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
@@ -75,6 +74,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
+        hardware = Hardware(applicationContext)
         tvName = (Settings.Global.getString(contentResolver, "device_name") ?: Build.MODEL)
             .ifBlank { "Android TV" }
 
@@ -233,12 +233,9 @@ class MainActivity : Activity() {
     private var child: Messenger? = null
     private var kartConfig = ""
     private var slots = 0
-    private val timeout = Runnable {
-        if (engine.state == EngineState.STARTING) {
-            closeArena()
-            engine.ended(engine.generation, true)
-        }
-    }
+    private lateinit var hardware: Hardware
+    private var ultra = false
+    private val timeout = Runnable { engine.expireStartup() }
     private val events by lazy {
         Messenger(Handler(Looper.getMainLooper()) { event ->
             if (event.arg1 == engine.generation && !isDestroyed) {
@@ -251,6 +248,8 @@ class MainActivity : Activity() {
                             emit(JSONObject().put("t", "race").put("id", event.arg1).put("data", rows))
                         }
                     }
+                    LINK_ERROR -> engine.fail(event.arg1, EngineFailure.NATIVE)
+                    INIT_ERROR -> engine.fail(event.arg1, EngineFailure.UNKNOWN)
                     READY -> engine.ready(event.arg1)
                     PAUSE -> engine.pause()
                     RESUME -> engine.resume()
@@ -266,9 +265,14 @@ class MainActivity : Activity() {
     }
 
     private fun launchArena(id: Int) {
+        hardware.status = if (ultra) "Starting · Ultra Lite" else "Starting"
+        // Release the launcher's decoded artwork, retaining the live v2 router.
+        web.clearCache(false)
+        val args = if (ultra) arrayOf("--max-fps","30","--resolution","1280x720") else emptyArray()
         startActivityForResult(Intent(this, ArenaActivity::class.java)
+            .putExtra("command_line_params",args).putExtra("ultra",ultra)
             .putExtra("kart", kartConfig).putExtra("launcher", events).putExtra("id", id), requestFor(id))
-        ui.postDelayed(timeout, 20000)
+        ui.postDelayed(timeout, if (ultra) 35000L else 20000L)
     }
 
     private fun engineEvent(id: Int, status: String) {
@@ -279,16 +283,18 @@ class MainActivity : Activity() {
             slots = 0
             if (!isDestroyed) web.requestFocus()
         }
-        if (!isDestroyed) emit(JSONObject().put("t", "engine").put("id", id).put("status", status))
+        if (status == "failed") hardware.failed(engine.cause ?: hardware.failure ?: EngineFailure.UNKNOWN)
+        else hardware.status = status + if (ultra) " · Ultra Lite" else ""
+        if (!isDestroyed) emit(JSONObject().put("t", "engine").put("id", id).put("status", status)
+            .put("reason", if (status == "failed") hardware.failure?.message else null))
     }
 
     private val engine: ArenaAdapter = ArenaAdapter(
         supported = {
-            val am = getSystemService(ACTIVITY_SERVICE) as ActivityManager
-            am.isLowRamDevice == false && am.deviceConfigurationInfo.reqGlEsVersion >= 0x30000 &&
-                try {
-                    assets.open("project.godot").use { it.read() >= 0 }
-                } catch (_: java.io.IOException) { false }
+            val cap = hardware.assess()
+            ultra = cap.ultra || hardware.preferUltra
+            hardware.failure = cap.failure
+            cap.failure == null
         },
         start = ::launchArena,
         deliver = { x, y ->
@@ -309,6 +315,10 @@ class MainActivity : Activity() {
     }
 
     inner class Bridge {
+        @JavascriptInterface fun hardwareReport() = hardware.report()
+        @JavascriptInterface fun preferUltra(value: Boolean) { hardware.preferUltra = value }
+        @JavascriptInterface fun probeGraphics() = hardware.refresh()
+
         @JavascriptInterface
         fun launchKart(id: Int, config: String) = runOnUiThread {
             if (engine.state != EngineState.IDLE || config.length > 1024) return@runOnUiThread
@@ -405,6 +415,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         engine.dispose()
+        hardware.close()
         ui.removeCallbacks(timeout)
         monitor.shutdownNow()
         join?.close()

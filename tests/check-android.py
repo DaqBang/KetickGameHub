@@ -29,7 +29,7 @@ for module in ("tv", "controller"):
                 for library in ('libgodot_android.so','libc++_shared.so'):
                     if not apk.getinfo(f'lib/{abi}/{library}').file_size:
                         raise SystemExit(f'Empty native library {abi}/{library}')
-            if any(f in apk.namelist() for f in ('assets/verify.gd', 'assets/capture.gd', 'assets/race_test.gd', 'assets/sports_test.gd', 'assets/kart_capture.gd')):
+            if any(f in apk.namelist() for f in ('assets/verify.gd', 'assets/capture.gd', 'assets/race_test.gd', 'assets/sports_test.gd', 'assets/ultra_test.gd', 'assets/library_covers.gd', 'assets/kart_capture.gd')):
                 raise SystemExit('Unexpected Godot development scripts')
             shared = Path('controller/src/main/assets/ctrl')
             for name in ('input.js','motion.js','smart.js','kart.js','club.js','ctrl.js','ar.js','carar.js','ctrl.css','mobile.css','smart.css'):

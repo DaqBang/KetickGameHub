@@ -9,6 +9,7 @@ const NIGHT = Color("120f2a")
 var race: Race
 var bridge: Object
 var low := false
+var ultra := false
 var cam := Camera3D.new()
 var models := []
 var target := -1
@@ -24,6 +25,7 @@ var test_feed := false
 func _init(config: Dictionary, plugin: Object):
 	race = Race.new(config.names)
 	bridge = plugin
+	ultra = config.get("ultra",false)
 	low = config.get("lite",false)
 
 func paint(color: Color, lit := false) -> StandardMaterial3D:
@@ -31,7 +33,7 @@ func paint(color: Color, lit := false) -> StandardMaterial3D:
 	if not mats.has(key):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = color
-		if not lit: m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		if ultra or not lit: m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mats[key] = m
 	return mats[key]
@@ -42,7 +44,7 @@ func part(parent: Node, pos: Vector3, size: Vector3, color: Color, lit := false,
 	if not shapes.has(key):
 		if wheel:
 			var tube := CylinderMesh.new()
-			tube.radial_segments = 12
+			tube.radial_segments = 8 if ultra else 12
 			tube.top_radius = size.x
 			tube.bottom_radius = size.x
 			tube.height = size.y
@@ -162,7 +164,11 @@ func city():
 	mat.ground_horizon_color = Color("fe507d")
 	mat.ground_bottom_color = Color("160c3f")
 	sky.sky_material = mat
-	env.sky = sky
+	if ultra:
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color("351554")
+	else:
+		env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("ccc6ff")
 	env.ambient_light_energy = 0.78
@@ -170,12 +176,14 @@ func city():
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-54,-35,0)
 	sun.light_energy = 1.28
+	sun.shadow_enabled = false
 	add_child(sun)
+	sun.visible = not ultra
 	part(self,Vector3(55,-8,0),Vector3(500,1,500),Color("1c133c"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 130
-	for i in (42 if low else 92):
-		var ang := TAU*i/(42 if low else 92)
+	for i in (14 if ultra else (42 if low else 92)):
+		var ang := TAU*i/(14 if ultra else (42 if low else 92))
 		var p := Vector3(55+cos(ang)*141,-8,sin(ang)*141)
 		var h := rng.randf_range(13,56)
 		var width := rng.randf_range(6,17)
